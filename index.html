@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>教練工作台</title>
-<meta name="claude:search" content="健身教練用的會員管理工作台。記錄體驗課動作評估、訓練與痠痛，看目標進度條、深蹲硬舉臥推肩推垂直拉水平拉的估算1RM趨勢圖、身體能力雷達圖，並可請 AI 分析痠痛原因與產生目標導向的訓練總結與建議。手機優先，也能下載給會員看的進度報告。">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="教練工作台">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{color-scheme:light dark;--bg:#f2f4f8;--card:#fff;--tx:#17202b;--mut:#6b7686;--ac:#2563eb;--ac2:#7c3aed;--warn:#dc2626;--ok:#16a34a;--bd:#e4e8ef;--sh:0 1px 2px rgba(16,24,40,.06),0 4px 12px rgba(16,24,40,.05);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -53,34 +54,103 @@ const LIFTS=[['深蹲',1.5],['硬舉',2],['臥推',1],['肩推',.65],['垂直拉
 const NAV=[[2,'📋','評估'],[3,'📅','課表'],[4,'✍️','訓練'],[0,'📈','進度'],[1,'🏋️','表現'],[5,'✨','AI']];
 let members=[],view={p:'home',tab:0},store,sample=null,notice='',issue='',life='',aiOut='',aiPlan='',gid=0;
 
+const SCHEMA=1,KEEP=30;let idb=null,cache=[],cb=()=>{},snaps=[],lastBackup=0,imp=null,bmsg='';
+const sortM=l=>l.slice().sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+const fmtT=t=>t?new Date(t).toLocaleString('zh-TW',{hour12:false}):'無時間紀錄';
+const tx=(s,mode,fn)=>new Promise((ok,no)=>{const t=idb.transaction(s,mode),r=fn(t);t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error)});
+const metaSet=(k,v)=>tx('meta','readwrite',t=>t.objectStore('meta').put(v,k)),metaGet=k=>tx('meta','readonly',t=>t.objectStore('meta').get(k));
+function openDB(){return new Promise((ok,no)=>{const r=indexedDB.open('coach-local',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('members',{keyPath:'id'});d.createObjectStore('meta');d.createObjectStore('snaps',{keyPath:'id',autoIncrement:true});d.createObjectStore('snapdata')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+async function loadSnaps(){snaps=(await tx('snaps','readonly',t=>t.objectStore('snaps').getAll())).reverse()}
+async function snapNow(reason){
+  await new Promise((ok,no)=>{const t=idb.transaction(['snaps','snapdata'],'readwrite'),r=t.objectStore('snaps').add({ts:Date.now(),reason,n:cache.length});r.onsuccess=()=>t.objectStore('snapdata').put(JSON.stringify(cache),r.result);t.oncomplete=ok;t.onerror=t.onabort=()=>no(t.error)});
+  const ks=await tx('snaps','readonly',t=>t.objectStore('snaps').getAllKeys());
+  for(const k of ks.slice(0,Math.max(0,ks.length-KEEP)))await tx(['snaps','snapdata'],'readwrite',t=>{t.objectStore('snaps').delete(k);t.objectStore('snapdata').delete(k)});
+  await loadSnaps()}
+async function putMany(list){await tx('members','readwrite',t=>{const s=t.objectStore('members');list.forEach(m=>s.put(m))});list.forEach(m=>{const i=cache.findIndex(x=>x.id==m.id);i<0?cache.push(m):cache[i]=m});cb(cache)}
+async function replaceAll(list){await tx('members','readwrite',t=>{const s=t.objectStore('members');s.clear();list.forEach(m=>s.put(m))});cache=list.slice();cb(cache)}
+
 async function init(){
-  let db=null,uid=null;
-  try{if(window.claude){db=await claude.use('db');const u=await claude.use('user');uid=u&&await u.id();sample=await claude.use('sample')}}catch(e){}
-  if(db&&uid){
-    const col=db.collection('data/users/'+uid);
-    store={save:m=>col.doc(m.id).set(m),del:id=>col.doc(id).delete(),
-      watch:f=>col.onSnapshot(s=>f(s.docs.map(d=>d.data())),()=>{notice='雲端資料讀取失敗';render()})};
-  }else{
-    let ls=[],cb=()=>{};
-    try{ls=JSON.parse(localStorage.getItem('coach')||'[]')}catch(e){}
-    const keep=()=>{try{localStorage.setItem('coach',JSON.stringify(ls))}catch(e){}};
-    store={save:async m=>{const i=ls.findIndex(x=>x.id==m.id);i<0?ls.push(m):ls[i]=m;keep();cb(ls)},
-      del:async id=>{ls=ls.filter(x=>x.id!=id);keep();cb(ls)},watch:f=>{cb=f;f(ls)}};
-    notice='目前無法使用雲端儲存，資料只存在這台裝置的瀏覽器裡。';
+  try{
+    idb=await openDB();cache=await tx('members','readonly',t=>t.objectStore('members').getAll());
+    lastBackup=(await metaGet('lastBackup'))||0;await loadSnaps();
+    try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+    store={save:async m=>{await tx('members','readwrite',t=>t.objectStore('members').put(m));const i=cache.findIndex(x=>x.id==m.id);i<0?cache.push(m):cache[i]=m;cb(cache)},
+      del:async id=>{await tx('members','readwrite',t=>t.objectStore('members').delete(id));cache=cache.filter(x=>x.id!=id);cb(cache)},
+      watch:f=>{cb=f;f(cache)}};
+    if(cache.length&&(!snaps.length||ymd(new Date(snaps[0].ts))!=today()))await snapNow('每日自動快照');
+  }catch(e){
+    notice='此瀏覽器無法使用本機資料庫（無痕模式？），資料不會被保存。';
+    store={save:async()=>{throw 0},del:async()=>{},watch:f=>{cb=f;f([])}};
   }
-  store.watch(l=>{members=l.slice().sort((a,b)=>(a.name||'').localeCompare(b.name||''));
-    const el=document.activeElement;if(!el||!/INPUT|SELECT|TEXTAREA/.test(el.tagName))render()});
+  sample=async(p,o)=>{o.onText({text:'【已複製到剪貼簿，可貼到任何 AI 使用】\n\n'+p});try{await navigator.clipboard.writeText(p)}catch(e){}};
+  store.watch(l=>{members=sortM(l);const el=document.activeElement;if(!el||!/INPUT|SELECT|TEXTAREA/.test(el.tagName))render()});
   render();
 }
+async function saveFile(name,text,mime){
+  const f=new File([text],name,{type:mime});
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return 'shared'}}catch(e){if(e&&e.name=='AbortError')return 'cancel'}
+  const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return 'download'}
+const mod=h=>{let d=$('#imod');if(!d){d=document.createElement('div');d.id='imod';document.body.appendChild(d)}d.innerHTML=h};
+const closeImp=()=>{const d=$('#imod');if(d)d.innerHTML='';imp=null};
+function backupHTML(){
+  const age=lastBackup?Math.floor((Date.now()-lastBackup)/864e5):null,
+   w=age==null||age>=7?`<div style="color:var(--warn)">${age==null?'尚未匯出過備份檔':'已 '+age+' 天沒有備份，建議現在匯出'}</div>`:'';
+  return `<div class="card"><h2>資料備份</h2><div class="mut">最後備份：${lastBackup?fmtT(lastBackup):'尚未備份'}</div>${w}<div class="mut">資料只存在這台裝置的瀏覽器裡，請定期匯出並存到「檔案」App（iCloud Drive）。</div>`+
+   `<div class="row" style="margin-top:8px"><button class="pri" onclick="doExport()">匯出全部資料</button><button onclick="$('#imp').click()">匯入備份</button></div><input id="imp" type="file" accept=".json,application/json" hidden onchange="doImport(this)">`+
+   (bmsg?`<div class="mut" style="margin-top:8px">${esc(bmsg)}</div>`:'')+
+   `<h2 style="margin-top:14px">App 內快照（保留最近 ${KEEP} 份）</h2>`+
+   (snaps.length?snaps.slice(0,8).map(s=>`<div class="split" style="margin:6px 0"><span class="mut">${fmtT(s.ts)}｜${esc(s.reason)}｜${s.n} 位</span><button style="flex:0 0 auto" onclick="askRestore(${s.id})">還原</button></div>`).join('')+(snaps.length>8?`<div class="mut">另有 ${snaps.length-8} 份較舊快照</div>`:''):'<div class="mut">還沒有快照</div>')+`</div>`}
+async function doExport(){
+  const data=JSON.stringify({app:'coach-workbench',schemaVersion:SCHEMA,exportedAt:new Date().toISOString(),members:cache});
+  try{const r=await saveFile('教練備份_'+today()+'.json',data,'application/json');
+    if(r!='cancel'){lastBackup=Date.now();await metaSet('lastBackup',lastBackup);bmsg='已匯出 '+cache.length+' 位會員。請確認檔案已存到「檔案」App。'}}
+  catch(e){bmsg='匯出失敗，請再試一次。'}
+  render()}
+async function doImport(inp){
+  const f=inp.files[0];inp.value='';if(!f)return;
+  try{
+    const o=JSON.parse(await f.text());
+    if(o.app!='coach-workbench'||!Array.isArray(o.members))throw '檔案格式不符，這不是本系統的備份檔。';
+    if((o.schemaVersion||0)>SCHEMA)throw '備份檔來自較新的版本，請先更新程式。';
+    const ids=new Set();
+    for(const m of o.members){if(!m||!m.id||ids.has(m.id))throw '備份檔內容有誤（會員缺少或重複 ID）。';ids.add(m.id);['logs','tests','body','goals'].forEach(k=>{m[k]=m[k]||[]})}
+    const rows=o.members.map(m=>{const e=cache.find(x=>x.id==m.id);
+      if(!e)return {m,k:cache.some(x=>x.name==m.name)?'dup':'new',a:'add'};
+      if(JSON.stringify(e)==JSON.stringify(m))return {m,k:'same'};
+      return {m,e,k:'diff',a:(m.updatedAt||0)>(e.updatedAt||0)?'use':'keep'}});
+    imp={rows,L:rows.filter(x=>x.k=='dup'||x.k=='diff')};showImp();
+  }catch(e){bmsg='匯入失敗：'+(typeof e=='string'?e:'無法讀取檔案。');render()}}
+function showImp(){
+  const r=imp.rows,L=imp.L;
+  mod(`<div class="mb" onclick="closeImp()"><div class="mc" style="max-height:80vh;overflow:auto" onclick="event.stopPropagation()"><b>匯入預覽</b><div class="mut" style="margin:6px 0">備份檔共 ${r.length} 位：新增 ${r.filter(x=>x.k=='new').length}、內容相同略過 ${r.filter(x=>x.k=='same').length}、需確認 ${L.length}。本機其他會員不會被動到，確認前會先自動留一份快照。</div>`+
+   L.map((x,i)=>`<div style="margin:8px 0"><b>${esc(x.m.name)}</b> <span class="mut">${x.k=='dup'?'本機已有同名會員（ID 不同）':'ID 相同但內容不同｜備份 '+fmtT(x.m.updatedAt)+'／本機 '+fmtT(x.e.updatedAt)}</span><select id="ia${i}">`+
+   (x.k=='dup'?'<option value="add">新增為另一位</option><option value="skip">略過</option>':`<option value="use"${x.a=='use'?' selected':''}>用備份版本</option><option value="keep"${x.a=='keep'?' selected':''}>保留本機版本</option>`)+`</select></div>`).join('')+
+   `<div class="row"><button onclick="closeImp()">取消</button><button class="pri" onclick="applyImp(false)">合併匯入</button></div><button id="ifull" style="margin-top:8px;width:100%" onclick="applyImp(true)">完整還原（取代本機全部資料）</button></div></div>`)}
+async function applyImp(full){
+  if(full&&!imp.arm){imp.arm=1;const b=$('#ifull');b.textContent='再按一次：確認取代本機全部資料';b.style.color='var(--warn)';return}
+  try{
+    imp.L.forEach((x,i)=>{x.a=$('#ia'+i).value});
+    await snapNow('匯入前自動快照');
+    const put=imp.rows.filter(x=>x.k=='new'||((x.k=='dup')&&x.a=='add')||(x.k=='diff'&&x.a=='use')).map(x=>x.m);
+    if(full)await replaceAll(imp.rows.map(x=>x.m));else await putMany(put);
+    bmsg=full?'已完整還原 '+imp.rows.length+' 位會員。':'匯入完成：寫入 '+put.length+' 位會員。';
+  }catch(e){bmsg='匯入失敗，本機資料未變動。'}
+  closeImp();render()}
+const askRestore=id=>mod(`<div class="mb" onclick="closeImp()"><div class="mc" onclick="event.stopPropagation()"><div style="margin-bottom:16px">還原到這份快照？目前的資料會先自動存成一份新快照，之後仍可回復。</div><div class="row"><button onclick="closeImp()">取消</button><button class="pri" onclick="doRestore(${id})">還原</button></div></div></div>`);
+async function doRestore(id){
+  try{const s=await tx('snapdata','readonly',t=>t.objectStore('snapdata').get(id));await snapNow('還原前自動快照');await replaceAll(JSON.parse(s));bmsg='已還原。'}
+  catch(e){bmsg='還原失敗，目前資料未變動。'}
+  closeImp();render()}
+
 const cur=()=>members.find(m=>m.id==view.id),clone=o=>JSON.parse(JSON.stringify(o));
-function edit(id,fn){const m=clone(members.find(x=>x.id==id));fn(m);members=members.map(x=>x.id==id?m:x);
+function edit(id,fn){const m=clone(members.find(x=>x.id==id));fn(m);m.updatedAt=Date.now();members=members.map(x=>x.id==id?m:x);
   Promise.resolve(store.save(m)).catch(()=>{notice='儲存失敗，請稍後再試';render()});render()}
 const go=(p,id)=>{view={p,id,tab:p=='m'?2:0};aiOut='';aiPlan='';issue='';life='';render();scrollTo(0,0)};
 const tab=t=>{view.tab=t;render();scrollTo(0,0)};
 const pct=g=>{const d=g.target-g.start;return d?Math.max(0,Math.min(1,(g.cur-g.start)/d)):0};
 
 function addMember(){const n=V('nn').trim();if(!n)return;
-  const m={id:Date.now().toString(36),name:n,goal:V('ng').trim(),injury:V('ni').trim(),sex:V('ns'),age:num(V('na')),body:[],tests:[],logs:[],goals:[]};
+  const m={id:Date.now().toString(36),updatedAt:Date.now(),name:n,goal:V('ng').trim(),injury:V('ni').trim(),sex:V('ns'),age:num(V('na')),body:[],tests:[],logs:[],goals:[]};
   members.push(m);Promise.resolve(store.save(m)).catch(()=>{});go('m',m.id)}
 function delMember(){ask('確定刪除這位會員與所有資料？此動作無法復原。',()=>{store.del(view.id);view={p:'list',tab:0};render()})}
 function addGoal(){const s=num(V('gs')),t=num(V('gt'));if(!V('gn').trim()||s==null||t==null)return;
@@ -315,8 +385,7 @@ function homeHTML(){
    `<div class="card"><h2>今日課程</h2>`+(tdy.length?tdy.map(([m,p,l])=>row(m,p.length?'預排 '+p.length+' 個：'+p.slice(0,3).map(x=>esc(x.ex)).join('、')+(p.length>3?'…':''):'已記錄 '+l.length+' 個動作',`openDay('${m.id}','${td}')`)).join(''):'<div class="mut">今天沒有安排。到會員的「課表」預排課程。</div>')+`</div>`+
    `<div class="card"><h2>未來 7 天</h2>`+(up.length?up.map(([d,m])=>row(m,esc(d.slice(5))+'（週'+W[new Date(d+'T00:00').getDay()]+'）'+m.plan[d].length+' 個動作',`openDay('${m.id}','${d}')`)).join(''):'<div class="mut">未來 7 天還沒有預排課程</div>')+`</div>`+
    `<div class="card"><h2>需要關注</h2>`+(at.length?at.slice(0,8).map(([m,t])=>row(m,esc(t),`go('m','${m.id}')`)).join(''):'<div class="mut">目前沒有需要特別關注的項目 👍</div>')+`</div>`+
-   `<div class="card"><h2>資料搬移</h2><div class="mut">搬到本機版前，先匯出全部會員資料（JSON 檔）。</div><button class="pri" style="margin-top:8px" onclick="exportAll()">匯出全部資料</button><div id="xmsg" class="mut" style="margin-top:6px"></div></div>`+
-   `<div class="card mut">這是首頁樣本，想增加哪些資訊（例如續約提醒、課程到期、收入統計）可以再告訴我。</div>`;
+   backupHTML();
 }
 function listHTML(){
   return topNav('list')+`<h1>會員</h1>${notice?`<div class="card mut">${esc(notice)}</div>`:''}`+
@@ -370,11 +439,9 @@ function reportHTML(m){return `<div class="row"><button style="flex:0 0 auto" on
 async function dl(){
   const m=cur(),e=$('#dlmsg');
   try{
-    const d=window.claude&&await claude.use('downloads');
-    if(!d){e.textContent='此環境無法下載，可直接用螢幕截圖分享。';return}
-    const css=document.querySelector('style').textContent;
+        const css=document.querySelector('style').textContent;
     const html='<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+esc(m.name)+' 訓練進度</title><style>'+css+'</style></head><body><div id="app">'+reportBody(m)+'</div></body></html>';
-    await d.save({filename:'訓練進度_'+m.name.replace(/[^\w\u4e00-\u9fa5-]/g,'')+'_'+today()+'.html',data:html});
+    await saveFile('訓練進度_'+m.name.replace(/[^\w\u4e00-\u9fa5-]/g,'')+'_'+today()+'.html',html,'text/html');
     e.textContent='已產生報告檔。';
   }catch(x){e.textContent='無法下載（'+(x.code||'錯誤')+'），可改用螢幕截圖分享。'}
 }
@@ -403,7 +470,6 @@ async function askAI(kind){
   try{await sample(prompt,{cache:false,onText:({text})=>{aiOut=text;const e=$('#ai');if(e)e.textContent=text}})}
   catch(e){aiOut='AI 暫時無法使用，請稍後再試。';const x=$('#ai');if(x)x.textContent=aiOut}
 }
-async function exportAll(){const e=$('#xmsg');try{const d=window.claude&&await claude.use('downloads');if(!d){e.textContent='此環境無法下載。';return}await d.save({filename:'教練備份_'+today()+'.json',data:JSON.stringify({app:'coach-workbench',schemaVersion:1,exportedAt:new Date().toISOString(),members:members})});e.textContent='已匯出 '+members.length+' 位會員，請存到「檔案」App。'}catch(x){e.textContent='無法下載（'+(x.code||'錯誤')+'），請再試一次。'}}
 function render(){const m=cur();$('#app').innerHTML=view.p=='home'?homeHTML():view.p=='list'?listHTML():view.p=='r'&&m?reportHTML(m):memberHTML()}
 init();
 </script>
