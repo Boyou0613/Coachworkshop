@@ -437,35 +437,48 @@ function reportBody(m){
 }
 let pdfFile=null,pdfKey='';
 const LT={bg:'#f2f4f8',card:'#fff',tx:'#17202b',mut:'#6b7686',ac:'#2563eb',ac2:'#7c3aed',warn:'#dc2626',ok:'#16a34a',bd:'#e4e8ef',sh:'0 1px 2px rgba(16,24,40,.06),0 4px 12px rgba(16,24,40,.05)'};
-function pdfBox(m){return pdfFile&&pdfKey==m.id+':'+(m.updatedAt||0)?`<div>PDF 已完成。</div><button class="pri" style="margin-top:6px" onclick="sharePdf()">分享 PDF（傳到 LINE）</button><div id="pdfmsg" class="mut"></div>`:''}
-function reportHTML(m){return `<div class="row"><button style="flex:0 0 auto" onclick="go('m','${m.id}')">← 返回</button><button class="pri" onclick="makePdf()">產生 PDF</button><button onclick="dl()">下載報告檔</button></div><div id="pdfst" class="mut">${pdfBox(m)}</div>`+reportBody(m)+`<div id="dlmsg" class="mut">PDF 可直接傳 LINE；報告檔（網頁）用手機瀏覽器開啟即可。</div>`}
+function pdfBox(m){if(!(pdfFile&&pdfKey==m.id+':'+(m.updatedAt||0)))return '';const pf=pdfFile.type=='application/pdf';return `<div>${pf?'PDF':'圖片'}已完成。</div><button class="pri" style="margin-top:6px" onclick="sharePdf()">${pf?'分享 PDF（選「儲存到檔案」）':'分享圖片（選「儲存影像」或 LINE）'}</button><div id="pdfmsg" class="mut"></div>`}
+function reportHTML(m){return `<div class="row"><button style="flex:0 0 auto" onclick="go('m','${m.id}')">← 返回</button><button onclick="dl()">下載報告檔</button></div><div class="row"><button class="pri" onclick="makeFile('pdf')">產生 PDF</button><button class="pri" onclick="makeFile('img')">產生圖片</button></div><div id="pdfst" class="mut">${pdfBox(m)}</div>`+reportBody(m)+`<div id="dlmsg" class="mut">圖片可存到「照片」後直接傳 LINE；PDF 適合留存；報告檔（網頁）用瀏覽器開啟即可。</div>`}
 function loadPdfLib(){
   if(window.html2pdf)return Promise.resolve();
   const U=['https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js','https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js'];
   return U.reduce((p,u)=>p.catch(()=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>{s.remove();no()};document.head.appendChild(s)})),Promise.reject()).then(()=>{if(!window.html2pdf)throw new Error('工具載入失敗')})}
-async function makePdf(){
+async function buildReport(m){
+  await loadPdfLib();
+  const outer=document.createElement('div');outer.className='rb-outer';outer.style.cssText='position:fixed;left:-10000px;top:0;width:640px';
+  const box=document.createElement('div');
+  box.style.cssText=Object.keys(LT).map(k=>'--'+k+':'+LT[k]).join(';')+';width:640px;min-height:700px;padding:14px;box-sizing:border-box;overflow:hidden;background:'+LT.bg+';color:'+LT.tx;
+  box.innerHTML=reportBody(m).replace(/var\(--(\w+)\)/g,(s,k)=>LT[k]||s);
+  outer.appendChild(box);document.body.appendChild(outer);
+  box.querySelectorAll('details').forEach(d=>{const n=document.createElement('div');n.className='mut';n.style.marginTop='6px';n.textContent='評分為篩檢用近似值，不是醫療或競賽標準。';d.replaceWith(n)});
+  box.querySelectorAll('svg').forEach(v=>{const r=v.getBoundingClientRect();v.setAttribute('width',r.width);v.setAttribute('height',r.height);v.style.cssText+=';width:'+r.width+'px;height:'+r.height+'px;max-width:none'});
+  const H=Math.ceil(box.offsetHeight);
+  return {box,H,sc:Math.max(1,Math.min(2,Math.sqrt(14e6/(640*H))))}}
+async function makeFile(kind){
   const m=cur(),st=$('#pdfst');if(!m||!st)return;
-  pdfFile=null;st.textContent='產生 PDF 中…第一次需要連網載入工具，約需數秒，請稍候。';
-  let outer;
+  const nm=kind=='img'?'圖片':'PDF';
+  pdfFile=null;st.textContent='產生'+nm+'中…第一次需要連網載入工具，約需數秒，請稍候。';
   try{
-    await loadPdfLib();
-    const name='訓練進度_'+m.name.replace(/[^\w\u4e00-\u9fa5-]/g,'')+'_'+today()+'.pdf';
-    outer=document.createElement('div');outer.style.cssText='position:fixed;left:-10000px;top:0;width:640px';
-    const box=document.createElement('div');
-    box.style.cssText=Object.keys(LT).map(k=>'--'+k+':'+LT[k]).join(';')+';width:640px;padding:14px;box-sizing:border-box;background:'+LT.bg+';color:'+LT.tx;
-    box.innerHTML=reportBody(m).replace(/var\(--(\w+)\)/g,(s,k)=>LT[k]||s);
-    outer.appendChild(box);document.body.appendChild(outer);
-    const sc=Math.max(1,Math.min(2,Math.sqrt(14e6/(640*box.offsetHeight))));
-    const blob=await html2pdf().set({margin:[8,6,8,6],image:{type:'jpeg',quality:.92},html2canvas:{scale:sc,backgroundColor:LT.bg,useCORS:true,scrollX:0,scrollY:0},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['.card']}}).from(box).outputPdf('blob');
-    pdfFile=new File([blob],name,{type:'application/pdf'});pdfKey=m.id+':'+(m.updatedAt||0);
+    const b=await buildReport(m),base='訓練進度_'+m.name.replace(/[^\w\u4e00-\u9fa5-]/g,'')+'_'+today();
+    const o={margin:0,image:{type:'jpeg',quality:.92},html2canvas:{scale:b.sc,backgroundColor:LT.bg,useCORS:true,scrollX:0,scrollY:0}};
+    if(kind=='img'){
+      const c=await html2pdf().set(o).from(b.box).toCanvas().get('canvas');
+      const blob=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.92));
+      if(!blob)throw new Error('圖片產生失敗');
+      pdfFile=new File([blob],base+'.jpg',{type:'image/jpeg'});
+    }else{
+      const blob=await html2pdf().set(Object.assign({},o,{jsPDF:{unit:'px',format:[640,b.H+3],orientation:'portrait',hotfixes:['px_scaling']},pagebreak:{mode:['css']}})).from(b.box).outputPdf('blob');
+      pdfFile=new File([blob],base+'.pdf',{type:'application/pdf'});
+    }
+    pdfKey=m.id+':'+(m.updatedAt||0);
     const s2=$('#pdfst');if(s2)s2.innerHTML=pdfBox(m);
-  }catch(x){const s2=$('#pdfst');if(s2)s2.textContent='無法產生 PDF（'+((x&&x.message)||'請確認網路')+'）。可先用「下載報告檔」或螢幕截圖。'}
-  finally{if(outer)outer.remove()}
+  }catch(x){const s2=$('#pdfst');if(s2)s2.textContent='無法產生'+nm+'（'+((x&&x.message)||'請確認網路')+'）。可先用「下載報告檔」或螢幕截圖。'}
+  finally{document.querySelectorAll('.rb-outer').forEach(e=>e.remove())}
 }
 async function sharePdf(){
   if(!pdfFile)return;
-  const r=await saveFile(pdfFile.name,pdfFile,'application/pdf'),e=$('#pdfmsg');
-  if(e)e.textContent=r=='download'?'已下載 PDF，請到「檔案」App 找到後，用 LINE 傳送。':'';
+  const r=await saveFile(pdfFile.name,pdfFile,pdfFile.type),e=$('#pdfmsg');
+  if(e)e.textContent=r=='download'?'已下載，請到「檔案」App 找到後傳送。':'';
 }
 async function dl(){
   const m=cur(),e=$('#dlmsg');
