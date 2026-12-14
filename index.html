@@ -416,7 +416,7 @@ function memberHTML(){
      logsHTML(m);
   }else{
     h+=`<div class="card"><h2>目標導向訓練總結</h2><div class="mut">依目標進度、六大動作趨勢、能力雷達與出席，產生評語與接下來 4 週的建議訓練內容。</div><button class="pri" style="margin-top:8px" onclick="askAI('s')">產生訓練總結</button></div>`+
-     `<div class="card"><h2>痠痛原因分析</h2><textarea id="is" rows="3" placeholder="這次不適：部位、程度、開始時間、什麼動作會痛" oninput="issue=this.value">${esc(issue)}</textarea><textarea id="lf" rows="2" placeholder="生活型態：久坐、睡眠、近期訓練量變化" oninput="life=this.value" style="margin-top:8px">${esc(life)}</textarea><button class="pri" style="margin-top:8px" onclick="askAI('a')">分析痠痛原因</button></div><div class="card"><pre id="ai">${esc(aiOut)||'<span class="mut">結果會顯示在這裡。AI 建議僅供教練參考，不是醫療診斷。</span>'}</pre></div>`;
+     `<div class="card"><h2>痠痛原因分析</h2><textarea id="is" rows="3" placeholder="這次不適：部位、程度、開始時間、什麼動作會痛" oninput="issue=this.value">${esc(issue)}</textarea><textarea id="lf" rows="2" placeholder="生活型態：久坐、睡眠、近期訓練量變化" oninput="life=this.value" style="margin-top:8px">${esc(life)}</textarea><button class="pri" style="margin-top:8px" onclick="askAI('a')">分析痠痛原因</button></div><div class="card"><button class="pri" onclick="copyAI()">全部複製</button><div id="aicm" class="mut" style="margin:6px 0 8px"></div><pre id="ai">${esc(aiOut)||'<span class="mut">結果會顯示在這裡。AI 建議僅供教練參考，不是醫療診斷。</span>'}</pre></div>`;
   }
   return h+`<nav class="nav">${NAV.map(n=>`<button class="${view.tab==n[0]?'on':''}" onclick="tab(${n[0]})"><b>${n[1]}</b>${n[2]}</button>`).join('')}</nav>`;
 }
@@ -435,7 +435,38 @@ function reportBody(m){
   if(m.tests.length)h+=assessResults(m,0);
   return h;
 }
-function reportHTML(m){return `<div class="row"><button style="flex:0 0 auto" onclick="go('m','${m.id}')">← 返回</button><button class="pri" onclick="dl()">下載報告檔</button></div>`+reportBody(m)+`<div id="dlmsg" class="mut">報告檔可傳給會員，用手機瀏覽器開啟即可。</div>`}
+let pdfFile=null,pdfKey='';
+const LT={bg:'#f2f4f8',card:'#fff',tx:'#17202b',mut:'#6b7686',ac:'#2563eb',ac2:'#7c3aed',warn:'#dc2626',ok:'#16a34a',bd:'#e4e8ef',sh:'0 1px 2px rgba(16,24,40,.06),0 4px 12px rgba(16,24,40,.05)'};
+function pdfBox(m){return pdfFile&&pdfKey==m.id+':'+(m.updatedAt||0)?`<div>PDF 已完成。</div><button class="pri" style="margin-top:6px" onclick="sharePdf()">分享 PDF（傳到 LINE）</button><div id="pdfmsg" class="mut"></div>`:''}
+function reportHTML(m){return `<div class="row"><button style="flex:0 0 auto" onclick="go('m','${m.id}')">← 返回</button><button class="pri" onclick="makePdf()">產生 PDF</button><button onclick="dl()">下載報告檔</button></div><div id="pdfst" class="mut">${pdfBox(m)}</div>`+reportBody(m)+`<div id="dlmsg" class="mut">PDF 可直接傳 LINE；報告檔（網頁）用手機瀏覽器開啟即可。</div>`}
+function loadPdfLib(){
+  if(window.html2pdf)return Promise.resolve();
+  const U=['https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js','https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js'];
+  return U.reduce((p,u)=>p.catch(()=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>{s.remove();no()};document.head.appendChild(s)})),Promise.reject()).then(()=>{if(!window.html2pdf)throw new Error('工具載入失敗')})}
+async function makePdf(){
+  const m=cur(),st=$('#pdfst');if(!m||!st)return;
+  pdfFile=null;st.textContent='產生 PDF 中…第一次需要連網載入工具，約需數秒，請稍候。';
+  let outer;
+  try{
+    await loadPdfLib();
+    const name='訓練進度_'+m.name.replace(/[^\w\u4e00-\u9fa5-]/g,'')+'_'+today()+'.pdf';
+    outer=document.createElement('div');outer.style.cssText='position:fixed;left:-10000px;top:0;width:640px';
+    const box=document.createElement('div');
+    box.style.cssText=Object.keys(LT).map(k=>'--'+k+':'+LT[k]).join(';')+';width:640px;padding:14px;box-sizing:border-box;background:'+LT.bg+';color:'+LT.tx;
+    box.innerHTML=reportBody(m).replace(/var\(--(\w+)\)/g,(s,k)=>LT[k]||s);
+    outer.appendChild(box);document.body.appendChild(outer);
+    const sc=Math.max(1,Math.min(2,Math.sqrt(14e6/(640*box.offsetHeight))));
+    const blob=await html2pdf().set({margin:[8,6,8,6],image:{type:'jpeg',quality:.92},html2canvas:{scale:sc,backgroundColor:LT.bg,useCORS:true,scrollX:0,scrollY:0},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['.card']}}).from(box).outputPdf('blob');
+    pdfFile=new File([blob],name,{type:'application/pdf'});pdfKey=m.id+':'+(m.updatedAt||0);
+    const s2=$('#pdfst');if(s2)s2.innerHTML=pdfBox(m);
+  }catch(x){const s2=$('#pdfst');if(s2)s2.textContent='無法產生 PDF（'+((x&&x.message)||'請確認網路')+'）。可先用「下載報告檔」或螢幕截圖。'}
+  finally{if(outer)outer.remove()}
+}
+async function sharePdf(){
+  if(!pdfFile)return;
+  const r=await saveFile(pdfFile.name,pdfFile,'application/pdf'),e=$('#pdfmsg');
+  if(e)e.textContent=r=='download'?'已下載 PDF，請到「檔案」App 找到後，用 LINE 傳送。':'';
+}
 async function dl(){
   const m=cur(),e=$('#dlmsg');
   try{
@@ -459,6 +490,13 @@ function summary(m){
   return L.join('\n');
 }
 const RULE='你是資深運動訓練與動作分析顧問，協助健身教練。你的建議僅供教練參考，不是醫療診斷。每個推論都指出依據；資料不足就直說。若出現夜間痛、麻木刺痛、無力、外傷後疼痛、持續超過兩週或加劇、休息時也痛，只建議停訓並轉介醫師或物理治療師。請用繁體中文回覆。\n';
+async function copyText(t){
+  try{await navigator.clipboard.writeText(t);return true}catch(e){}
+  try{const a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(a);a.select();a.setSelectionRange(0,t.length);const ok=document.execCommand('copy');a.remove();return ok}catch(e){return false}}
+async function copyAI(){
+  const e=$('#aicm'),t=(aiOut||'').replace(/^【已複製到剪貼簿[^】]*】\n\n/,'');
+  if(!t.trim()){e.textContent='還沒有內容可複製，請先按上面的按鈕產生。';return}
+  e.textContent=(await copyText(t))?'已複製全部內容，可以直接貼上。':'複製失敗，請長按文字手動選取。'}
 async function askAI(kind){
   const m=cur(),o=$('#ai');
   if(!sample){o.textContent='目前無法使用 AI 功能。';return}
