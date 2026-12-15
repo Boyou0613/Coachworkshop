@@ -83,6 +83,7 @@ async function init(){
     store={save:async()=>{throw 0},del:async()=>{},watch:f=>{cb=f;f([])}};
   }
   sample=async(p,o)=>{o.onText({text:'【已複製到剪貼簿，可貼到任何 AI 使用】\n\n'+p});try{await navigator.clipboard.writeText(p)}catch(e){}};
+  loadView();
   store.watch(l=>{members=sortM(l);const el=document.activeElement;if(!el||!/INPUT|SELECT|TEXTAREA/.test(el.tagName))render()});
   render();
 }
@@ -564,7 +565,11 @@ async function askAI(kind){
   try{await sample(prompt,{cache:false,onText:({text})=>{aiOut=text;const e=$('#ai');if(e)e.textContent=text}})}
   catch(e){aiOut='AI 暫時無法使用，請稍後再試。';const x=$('#ai');if(x)x.textContent=aiOut}
 }
-function render(){const m=cur();$('#app').innerHTML=view.p=='home'?homeHTML():view.p=='list'?listHTML():view.p=='r'&&m?reportHTML(m):memberHTML()}
+const VK='coach-view';
+function saveView(){try{const o={};['p','id','tab','sd','td','cm','dr'].forEach(k=>{if(view[k]!=null)o[k]=view[k]});localStorage.setItem(VK,JSON.stringify(o))}catch(e){}}
+function loadView(){try{const o=JSON.parse(localStorage.getItem(VK)||'null');if(!o||!['home','list','m','r'].includes(o.p))return;
+  if((o.p=='m'||o.p=='r')&&!cache.some(m=>m.id==o.id))return;if(o.p=='m'&&!(o.tab>=0&&o.tab<=5))return;view=o}catch(e){}}
+function render(){const m=cur();$('#app').innerHTML=view.p=='home'?homeHTML():view.p=='list'?listHTML():view.p=='r'&&m?reportHTML(m):memberHTML();saveView()}
 init();
 </script>
 </body>
