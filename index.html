@@ -9,9 +9,9 @@
 <meta name="apple-mobile-web-app-title" content="教練工作台">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-:root{color-scheme:light dark;--bg:#f3f5f9;--card:#ffffff;--tx:#16233f;--mut:#6c7a91;--ac:#1f3a68;--ac2:#f26a1b;--pb1:#1f3a68;--pb2:#35599a;--in:#f6f8fb;--nv:rgba(255,255,255,.92);--warn:#d93a2b;--ok:#1f9d63;--bd:#e2e8f1;--sh:0 1px 2px rgba(20,35,70,.05),0 6px 20px rgba(20,35,70,.07);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1420;--card:#172033;--tx:#e8edf6;--mut:#92a2ba;--ac:#86a9f2;--ac2:#ff8a3d;--pb1:#3f6fd8;--pb2:#2f5bbf;--in:#101828;--nv:rgba(23,32,51,.92);--warn:#ff7d6e;--ok:#4cc38a;--bd:#27334b;--sh:none}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#0e1420;--card:#172033;--tx:#e8edf6;--mut:#92a2ba;--ac:#86a9f2;--ac2:#ff8a3d;--pb1:#3f6fd8;--pb2:#2f5bbf;--in:#101828;--nv:rgba(23,32,51,.92);--warn:#ff7d6e;--ok:#4cc38a;--bd:#27334b;--sh:none}
+:root{color-scheme:light dark;--bg:#f3f5f9;--card:#ffffff;--tx:#16233f;--mut:#6c7a91;--ac:#1f3a68;--ac2:#f26a1b;--pb1:#1f3a68;--pb2:#35599a;--in:#f6f8fb;--nv:rgba(255,255,255,.92);--warn:#d93a2b;--ok:#1f9d63;--bd:#e2e8f1;--sh:0 1px 2px rgba(20,35,70,.05),0 6px 20px rgba(20,35,70,.07);--g1a:#9fd8bb;--g1b:#dcf2e7;--g1t:#2b6f50;--g2a:#f1cf86;--g2b:#fbedcf;--g2t:#85600f;--g3a:#eaa59d;--g3b:#f9dedb;--g3t:#9a443b;--g0a:#c3cfe4;--g0b:#e8eef8;--g0t:#455b84;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1420;--card:#172033;--tx:#e8edf6;--mut:#92a2ba;--ac:#86a9f2;--ac2:#ff8a3d;--pb1:#3f6fd8;--pb2:#2f5bbf;--in:#101828;--nv:rgba(23,32,51,.92);--warn:#ff7d6e;--ok:#4cc38a;--bd:#27334b;--sh:none;--g1a:#2f6a52;--g1b:#244a3b;--g1t:#bdeed6;--g2a:#7a5d22;--g2b:#554216;--g2t:#f6dfa6;--g3a:#8a4a45;--g3b:#5f3532;--g3t:#f5c4be;--g0a:#34435f;--g0b:#27324a;--g0t:#b9c8e6}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0e1420;--card:#172033;--tx:#e8edf6;--mut:#92a2ba;--ac:#86a9f2;--ac2:#ff8a3d;--pb1:#3f6fd8;--pb2:#2f5bbf;--in:#101828;--nv:rgba(23,32,51,.92);--warn:#ff7d6e;--ok:#4cc38a;--bd:#27334b;--sh:none;--g1a:#2f6a52;--g1b:#244a3b;--g1t:#bdeed6;--g2a:#7a5d22;--g2b:#554216;--g2t:#f6dfa6;--g3a:#8a4a45;--g3b:#5f3532;--g3t:#f5c4be;--g0a:#34435f;--g0b:#27324a;--g0t:#b9c8e6}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
 #app{max-width:640px;margin:auto;padding:12px 14px 96px}
@@ -38,8 +38,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px
 .ib{min-width:48px;min-height:48px;font-size:22px;padding:0;margin-left:8px;border-radius:12px}
 .sheet{background:var(--card);border-radius:22px 22px 0 0;width:100%;max-width:640px;margin:auto;max-height:82vh;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));box-sizing:border-box}
 .pi{display:block;width:100%;text-align:left;min-height:48px;margin:4px 0;font-size:16px}
-.mb{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:20;padding:20px}.mc{background:var(--card);border-radius:20px;padding:18px;max-width:360px;width:100%;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.mb{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:20;padding:20px}.mc{max-height:86vh;overflow:auto;background:var(--card);border-radius:20px;padding:18px;max-width:360px;width:100%;box-shadow:0 8px 30px rgba(0,0,0,.3)}
 .av{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--pb1),var(--pb2));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;flex:0 0 auto}
+.g0{background:linear-gradient(135deg,var(--g0a),var(--g0b))!important;color:var(--g0t)!important}.g1{background:linear-gradient(135deg,var(--g1a),var(--g1b))!important;color:var(--g1t)!important}.g2{background:linear-gradient(135deg,var(--g2a),var(--g2b))!important;color:var(--g2t)!important}.g3{background:linear-gradient(135deg,var(--g3a),var(--g3b))!important;color:var(--g3t)!important}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 .nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--nv);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--bd);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}
 .nav button{flex:1;border:0;background:none;font-size:11px;color:var(--mut);padding:4px 0;min-height:44px;line-height:1.3}.nav button b{display:block;font-size:19px;font-weight:400}.nav .on{color:var(--ac2);font-weight:800}
 #ptr{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translate(-50%,-70px);padding:7px 16px;border-radius:20px;background:var(--card);color:var(--mut);box-shadow:0 4px 16px rgba(60,40,20,.15);border:1px solid var(--bd);font-size:13px;z-index:30;opacity:0;pointer-events:none;transition:transform .25s,opacity .25s}
@@ -162,9 +164,9 @@ const go=(p,id)=>{view={p,id,tab:p=='m'?2:0};aiOut='';aiPlan='';issue='';life=''
 const tab=t=>{view.tab=t;view.be=view.ge=view.le=null;view.mv=false;render();scrollTo(0,0)};
 const pct=g=>{const d=g.target-g.start;return d?Math.max(0,Math.min(1,(g.cur-g.start)/d)):0};
 
-function addMember(){const n=V('nn').trim();if(!n)return;
+function addMember(){const n=V('nn').trim();if(!n){const e=$('#aerr');if(e)e.textContent='請輸入姓名或代號';return}
   const m={id:Date.now().toString(36),updatedAt:Date.now(),name:n,goal:V('ng').trim(),injury:V('ni').trim(),sex:V('ns'),age:num(V('na')),body:[],tests:[],logs:[],goals:[]};
-  members.push(m);Promise.resolve(store.save(m)).catch(()=>{});go('m',m.id)}
+  members.push(m);Promise.resolve(store.save(m)).catch(()=>{});ok0();go('m',m.id)}
 function delMember(){ask('確定刪除這位會員與所有資料？此動作無法復原。',()=>{store.del(view.id);view={p:'list',tab:0};render()})}
 function addGoal(){const s=num(V('gs')),t=num(V('gt'));if(!V('gn').trim()||s==null||t==null)return;
   edit(view.id,m=>m.goals.push({id:Date.now().toString(36),name:V('gn').trim(),unit:V('gu').trim(),start:s,cur:s,target:t,due:V('gd')}))}
@@ -504,12 +506,19 @@ function homeHTML(){
    `<div class="card"><h2>需要關注</h2>`+(at.length?at.slice(0,10).map(ar).join('')+(at.length>10?`<div class="mut">還有 ${at.length-10} 項未顯示</div>`:''):'<div class="mut">目前沒有需要特別關注的項目 👍</div>')+`</div>`+
    backupHTML();
 }
+function attInfo(m){const mon=today().slice(0,7),t=today(),n=new Set(m.logs.map(l=>l.d).filter(d=>d.startsWith(mon)&&d<=t)).size,last=m.logs.length?m.logs.map(l=>l.d).sort().pop():'';
+  return{n,last,tier:!m.logs.length?0:n>4?1:n==4?2:3}}
+function openAdd(){let d=$('#modal');if(!d){d=document.createElement('div');d.id='modal';document.body.appendChild(d)}
+  d.innerHTML=`<div class="mb" onclick="ok0()"><div class="mc" onclick="event.stopPropagation()" style="max-width:420px"><h2>新增會員</h2><input id="nn" placeholder="姓名或代號"><div class="row"><input id="ng" placeholder="主要目標（例：減脂、深蹲100kg）"></div><div class="row"><input id="ni" placeholder="傷痛史／注意事項"></div><div class="row"><select id="ns"><option value="">性別</option><option>男</option><option>女</option></select><input id="na" type="number" placeholder="年齡"></div><div id="aerr" class="warn"></div><div class="row"><button onclick="ok0()">取消</button><button class="pri" onclick="addMember()">新增會員</button></div></div></div>`;
+  setTimeout(()=>{const e=$('#nn');if(e)e.focus()},50)}
 function listHTML(){
-  return topNav('list')+`<h1>會員</h1>${notice?`<div class="card mut">${esc(notice)}</div>`:''}`+
-   (members.length?members.map(m=>{const g=m.goals[0],last=m.logs.length?m.logs.map(l=>l.d).sort().pop():'';
-     return `<div class="card" onclick="go('m','${m.id}')" style="cursor:pointer"><div class="row" style="align-items:center;margin:0"><div class="av" style="flex:0 0 44px">${esc((m.name||'?').slice(0,1))}</div><div><b>${esc(m.name)}</b><div class="mut">${esc(m.goal)||'尚未設定目標'}${last?'｜最近訓練 '+esc(last):''}</div></div></div>`+
-      (g?`<div class="bar"><i style="width:${pct(g)*100}%"></i></div><div class="mut">${esc(g.name)} ${Math.round(pct(g)*100)}%</div>`:'')+`</div>`}).join(''):'<div class="card mut">還沒有會員，從下面新增第一位。</div>')+
-   `<div class="card"><h2>新增會員</h2><input id="nn" placeholder="姓名或代號"><div class="row"><input id="ng" placeholder="主要目標（例：減脂、深蹲100kg）"></div><div class="row"><input id="ni" placeholder="傷痛史／注意事項"></div><div class="row"><select id="ns"><option value="">性別</option><option>男</option><option>女</option></select><input id="na" type="number" placeholder="年齡"></div><button class="pri" onclick="addMember()">新增會員</button></div>`;
+  const A=new Map(members.map(m=>[m.id,attInfo(m)])),ord=members.slice().sort((x,y)=>{const a=A.get(x.id),b=A.get(y.id);
+    if(a.n!==b.n)return b.n-a.n;if(a.last!==b.last)return a.last<b.last?1:-1;return String(x.name).localeCompare(String(y.name),'zh-Hant')});
+  return topNav('list')+`<div class="split" style="align-items:center"><h1>會員</h1><button class="pri" onclick="openAdd()" style="width:auto;min-height:36px;padding:4px 16px;border-radius:18px;font-size:14px">＋ 新增</button></div>${notice?`<div class="card mut">${esc(notice)}</div>`:''}`+
+   (members.length?`<div class="mut" style="display:flex;gap:12px;flex-wrap:wrap;margin:0 2px 4px">依本月上課堂數排序<span><i class="dot g1"></i>常來 5 堂以上</span><span><i class="dot g2"></i>中等 4 堂</span><span><i class="dot g3"></i>不常來 3 堂以下</span></div>`:'')+
+   (members.length?ord.map(m=>{const g=m.goals[0],last=m.logs.length?m.logs.map(l=>l.d).sort().pop():'',a=A.get(m.id);
+     return `<div class="card" onclick="go('m','${m.id}')" style="cursor:pointer"><div class="row" style="align-items:center;margin:0"><div class="av g${a.tier}" style="flex:0 0 44px">${esc((m.name||'?').slice(0,1))}</div><div><b>${esc(m.name)}</b><div class="mut">${esc(m.goal)||'尚未設定目標'}${last?'｜最近訓練 '+esc(last):''}</div><div class="mut" style="margin-top:1px">${m.logs.length?`本月上課 ${a.n} 堂`:'尚無訓練紀錄'}</div></div></div>`+
+      (g?`<div class="bar"><i style="width:${pct(g)*100}%"></i></div><div class="mut">${esc(g.name)} ${Math.round(pct(g)*100)}%</div>`:'')+`</div>`}).join(''):'<div class="card mut">還沒有會員，按右上角「＋ 新增」建立第一位。</div>');
 }
 
 function memberHTML(){
