@@ -4,35 +4,40 @@
 <meta charset="utf-8">
 <title>教練工作台</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f7f1e8">
 <meta name="apple-mobile-web-app-title" content="教練工作台">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-:root{color-scheme:light dark;--bg:#f2f4f8;--card:#fff;--tx:#17202b;--mut:#6b7686;--ac:#2563eb;--ac2:#7c3aed;--warn:#dc2626;--ok:#16a34a;--bd:#e4e8ef;--sh:0 1px 2px rgba(16,24,40,.06),0 4px 12px rgba(16,24,40,.05);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1116;--card:#171c24;--tx:#e9edf3;--mut:#93a0b2;--ac:#60a5fa;--ac2:#a78bfa;--warn:#f87171;--ok:#4ade80;--bd:#283040;--sh:none}}
-:root[data-theme="dark"]{--bg:#0e1116;--card:#171c24;--tx:#e9edf3;--mut:#93a0b2;--ac:#60a5fa;--ac2:#a78bfa;--warn:#f87171;--ok:#4ade80;--bd:#283040;--sh:none}
+:root{color-scheme:light dark;--bg:#f7f1e8;--card:#fffdf9;--tx:#2e2620;--mut:#8b7d6f;--ac:#a85a32;--ac2:#c99560;--warn:#c0392b;--ok:#5f8a5b;--bd:#ebe0d1;--sh:0 1px 2px rgba(92,64,40,.06),0 8px 24px rgba(92,64,40,.07);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171310;--card:#221c17;--tx:#f2e9dd;--mut:#ab9c8c;--ac:#e0a46f;--ac2:#f0cb93;--warn:#ec8a7a;--ok:#94c48e;--bd:#372e26;--sh:none}}
+:root[data-theme="dark"]{--bg:#171310;--card:#221c17;--tx:#f2e9dd;--mut:#ab9c8c;--ac:#e0a46f;--ac2:#f0cb93;--warn:#ec8a7a;--ok:#94c48e;--bd:#372e26;--sh:none}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
 #app{max-width:640px;margin:auto;padding:12px 14px 96px}
-.card{background:var(--card);border-radius:16px;padding:14px;margin:12px 0;box-shadow:var(--sh);border:1px solid var(--bd)}
-input,select,textarea,button{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:10px;box-sizing:border-box}
+.card{background:var(--card);border-radius:22px;padding:16px;margin:14px 0;box-shadow:var(--sh);border:1px solid var(--bd)}
+input,select,textarea,button{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:14px;padding:10px 12px;box-sizing:border-box;transition:transform .12s,box-shadow .2s,background .2s}
+button:active{transform:scale(.97)}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--ac);outline-offset:-1px}
 input,select,textarea{width:100%}button{cursor:pointer;min-height:42px}
-.pri{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;border:0;font-weight:600;width:100%}
+.pri{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;border:0;font-weight:600;width:100%;letter-spacing:.04em;box-shadow:0 6px 16px rgba(168,90,50,.25)}
+@media(prefers-color-scheme:dark){.pri{color:#2a1c10;box-shadow:none}}
 .row{display:flex;gap:8px;margin:8px 0}.row>*{flex:1;min-width:0}
 .split{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.bar{height:12px;background:var(--bd);border-radius:8px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,var(--ac),var(--ac2))}
-.mut{color:var(--mut);font-size:13px}h1{font-size:22px;margin:4px 0}h2{font-size:16px;margin:0 0 8px}
-.big{font-size:22px}.up{color:var(--ok);font-weight:600}.warn{color:var(--warn)}
+.bar{height:10px;background:var(--bd);border-radius:8px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,var(--ac),var(--ac2))}
+.mut{color:var(--mut);font-size:13px}h1{font-size:25px;margin:6px 0}h2{font-size:17px;margin:0 0 10px}
+h1,h2,.big{font-family:"Songti TC","Noto Serif TC","Source Han Serif TC","PMingLiU",Georgia,serif;font-weight:600;letter-spacing:.03em}
+.big{font-size:24px}.up{color:var(--ok);font-weight:600}.warn{color:var(--warn)}
 pre{white-space:pre-wrap;word-break:break-word;font:inherit;margin:0}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px solid var(--bd);padding:7px 3px;text-align:left}
 .x{cursor:pointer;color:var(--mut);padding:0 6px;font-size:16px}
 .ib{min-width:48px;min-height:48px;font-size:22px;padding:0;margin-left:8px;border-radius:12px}
-.sheet{background:var(--card);border-radius:20px 20px 0 0;width:100%;max-width:640px;margin:auto;max-height:82vh;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));box-sizing:border-box}
+.sheet{background:var(--card);border-radius:26px 26px 0 0;width:100%;max-width:640px;margin:auto;max-height:82vh;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));box-sizing:border-box}
 .pi{display:block;width:100%;text-align:left;min-height:48px;margin:4px 0;font-size:16px}
-.mb{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:20;padding:20px}.mc{background:var(--card);border-radius:16px;padding:18px;max-width:360px;width:100%;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.mb{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:20;padding:20px}.mc{background:var(--card);border-radius:22px;padding:18px;max-width:360px;width:100%;box-shadow:0 8px 30px rgba(0,0,0,.3)}
 .av{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;flex:0 0 auto}
-.nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}
+.nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);background:color-mix(in srgb,var(--card) 82%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--bd);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}
 .nav button{flex:1;border:0;background:none;font-size:11px;color:var(--mut);padding:4px 0;min-height:44px;line-height:1.3}.nav button b{display:block;font-size:19px;font-weight:400}.nav .on{color:var(--ac);font-weight:600}
+#ptr{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translate(-50%,-70px);padding:7px 16px;border-radius:20px;background:var(--card);color:var(--mut);box-shadow:0 4px 16px rgba(92,64,40,.15);border:1px solid var(--bd);font-size:13px;z-index:30;opacity:0;pointer-events:none;transition:transform .25s,opacity .25s}
 </style>
 </head>
 <body>
@@ -51,6 +56,8 @@ const ROMC=['var(--ok)','#d97706','var(--warn)'],rs=(v,ref)=>{const r=v/ref;retu
 function mobS(t,m){const a=[];romFor(m).forEach(([n,k,ref])=>['L','R'].forEach(x=>{const v=t&&t.rom&&t.rom[k+x];if(v!=null)a.push(cl(v/ref*100))}));return avg(a)}
 function rc(el,ref){const v=num(el.value);el.style.borderColor=v==null?'':ROMC[rs(v,ref)];el.style.borderWidth=v==null?'':'2px'}
 const LIFTS=[['深蹲',1.5],['硬舉',2],['臥推',1],['肩推',.65],['垂直拉',1],['水平拉',.9]];
+const LG={深蹲:'squat',硬舉:'hinge',臥推:'hpush',肩推:'vpush',垂直拉:'vpull',水平拉:'hpull'},LEX=['臀橋','伏地挺身'];
+const grpOf=n=>LG[n]?LIB[LG[n]].filter(e=>!LEX.includes(e)):[n];
 const NAV=[[2,'📋','評估'],[3,'📅','課表'],[4,'✍️','訓練'],[0,'📈','進度'],[1,'🏋️','表現'],[5,'✨','AI']];
 let members=[],view={p:'home',tab:0},store,sample=null,notice='',issue='',life='',aiOut='',aiPlan='',gid=0;
 
@@ -147,7 +154,7 @@ const cur=()=>members.find(m=>m.id==view.id),clone=o=>JSON.parse(JSON.stringify(
 function edit(id,fn){const m=clone(members.find(x=>x.id==id));fn(m);m.updatedAt=Date.now();members=members.map(x=>x.id==id?m:x);
   Promise.resolve(store.save(m)).catch(()=>{notice='儲存失敗，請稍後再試';render()});render()}
 const go=(p,id)=>{view={p,id,tab:p=='m'?2:0};aiOut='';aiPlan='';issue='';life='';render();scrollTo(0,0)};
-const tab=t=>{view.tab=t;render();scrollTo(0,0)};
+const tab=t=>{view.tab=t;view.be=view.ge=view.le=null;render();scrollTo(0,0)};
 const pct=g=>{const d=g.target-g.start;return d?Math.max(0,Math.min(1,(g.cur-g.start)/d)):0};
 
 function addMember(){const n=V('nn').trim();if(!n)return;
@@ -158,11 +165,27 @@ function addGoal(){const s=num(V('gs')),t=num(V('gt'));if(!V('gn').trim()||s==nu
   edit(view.id,m=>m.goals.push({id:Date.now().toString(36),name:V('gn').trim(),unit:V('gu').trim(),start:s,cur:s,target:t,due:V('gd')}))}
 function setCur(gid){const v=num(V('c'+gid));if(v==null)return;edit(view.id,m=>{m.goals.find(g=>g.id==gid).cur=v})}
 function delGoal(gid){edit(view.id,m=>{m.goals=m.goals.filter(g=>g.id!=gid)})}
+const ferr=t=>{const e=$('#ferr');if(e)e.textContent=t};
+const gEdit=g=>`<div class="card" style="margin:10px 0;background:var(--bg)"><input id="gen" value="${esc(g.name)}" placeholder="指標"><div class="row mut"><div>單位</div><div>期限</div></div><div class="row"><input id="geu" value="${esc(g.unit)}" placeholder="單位"><input id="ged" type="date" value="${esc(g.due||'')}"></div><div class="row mut"><div>起點</div><div>目前值</div><div>目標值</div></div><div class="row"><input id="ges" type="number" step="any" inputmode="decimal" value="${esc(g.start)}"><input id="gec" type="number" step="any" inputmode="decimal" value="${esc(g.cur)}"><input id="get" type="number" step="any" inputmode="decimal" value="${esc(g.target)}"></div><div id="ferr" class="warn"></div><div class="row"><button onclick="view.ge=null;render()">取消</button><button class="pri" onclick="saveGoal('${g.id}')">儲存</button></div></div>`;
+function saveGoal(id){const n=V('gen').trim(),u=V('geu').trim(),d=V('ged'),s0=num(V('ges')),c=num(V('gec')),t=num(V('get'));
+  if(!n||s0==null||c==null||t==null){ferr('指標名稱、起點、目前值、目標值都要填');return}
+  view.ge=null;edit(view.id,m=>{Object.assign(m.goals.find(g=>g.id==id),{name:n,unit:u,start:s0,cur:c,target:t,due:d})})}
+function bodyList(m){
+  if(!m.body.length)return '';
+  const L=m.body.map((b,i)=>[i,b]).reverse(),sh=view.ball?L:L.slice(0,6);
+  return `<div class="card"><h2>身體數據紀錄</h2><div class="mut">點 ✎ 可修改日期與數值，輸入錯誤也可刪除</div>`+sh.map(([i,b])=>view.be===i?
+   `<div class="card" style="margin:8px 0;background:var(--bg)"><div class="row mut"><div>日期</div><div>體重 kg</div><div>體脂 %</div></div><div class="row"><input id="ebd" type="date" value="${esc(b.d)}"><input id="ebw" type="number" step="any" inputmode="decimal" value="${b.w==null?'':esc(b.w)}"><input id="ebf" type="number" step="any" inputmode="decimal" value="${b.f==null?'':esc(b.f)}"></div><div id="ferr" class="warn"></div><div class="row"><button onclick="view.be=null;render()">取消</button><button class="pri" onclick="saveBody(${i})">儲存</button></div></div>`:
+   `<div class="split" style="align-items:center;padding:6px 0;border-bottom:1px solid var(--bd)"><span><b>${esc(b.d)}</b>　${b.w!=null?esc(b.w)+' kg':''}${b.w!=null&&b.f!=null?'　':''}${b.f!=null?esc(b.f)+' %':''}</span><span style="white-space:nowrap"><button class="ib" onclick="view.be=${i};render()">✎</button><button class="ib warn" onclick="delBody(${i})">✕</button></span></div>`).join('')+
+   (L.length>6?`<button style="width:100%;margin-top:8px" onclick="view.ball=!view.ball;render()">${view.ball?'只顯示最近 6 筆':'顯示全部 '+L.length+' 筆'}</button>`:'')+`</div>`}
+function saveBody(i){const d=V('ebd'),w=num(V('ebw')),f=num(V('ebf'));
+  if(!d||(w==null&&f==null)){ferr('日期必填，體重與體脂至少填一項');return}
+  view.be=null;edit(view.id,m=>{Object.assign(m.body[i],{d,w,f});m.body.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0)})}
+function delBody(i){ask('確定刪除這筆身體數據？',()=>{view.be=null;edit(view.id,m=>{m.body.splice(i,1)})})}
 function addBody(){const w=num(V('bw')),f=num(V('bf'));if(w==null&&f==null)return;
   edit(view.id,m=>{m.body.push({d:V('bd')||today(),w,f});m.body.sort((a,b)=>a.d<b.d?-1:1)})}
 function addTest(){const s={},post={},rom={};
   MOVES.forEach(([n,k,two])=>(two?[k+'L',k+'R']:[k]).forEach(x=>{const v=V('t_'+x);s[x]=v===''?null:+v}));
-  s.plank=num(V('t_plank'));s.push=num(V('t_push'));s.chair=num(V('t_chair'));
+  s.plank=num(V('t_plank'));s.push=num(V('t_push'));s.chair=num(V('t_chair'));s.cardio=num(V('t_cardio'));
   POST.forEach(([n,k])=>{const v=V('p_'+k);if(v)post[k]=v});
   ROM.forEach(([n,k])=>['L','R'].forEach(x=>{const v=num(V('r_'+k+x));if(v!=null)rom[k+x]=v}));
   edit(view.id,m=>m.tests.push({d:today(),stage:V('stage'),s,post,rom,note:V('t_note').trim()}))}
@@ -175,6 +198,7 @@ const PU={M:[[17,22,29,36],[12,17,22,30],[10,13,17,25],[7,10,13,21],[5,8,11,18]]
 const PL={M:[77,106,128.5],F:[63,91,121]};
 const LV={深蹲:[.9,1.23,1.62,2.07,2.56],硬舉:[1.08,1.45,1.89,2.39,2.92],臥推:[.67,.92,1.23,1.58,1.96],肩推:[.42,.59,.81,1.05,1.32],垂直拉:[.57,.79,1.07,1.39,1.74],水平拉:[.57,.79,1.07,1.39,1.74]};
 const CH={M:[18,17.5,17,16.5,16],F:[17,16.5,16,15.5,14.5]};
+const CR={M:[[50,100],[78,85],[86,70],[94,58],[101,45],[109,32],[120,18],[135,5],[160,0]],F:[[52,100],[83,85],[94,70],[102,58],[110,45],[118,32],[130,18],[145,5],[170,0]]};
 const FF={深蹲:.8,硬舉:.82,臥推:.69,肩推:.7,垂直拉:.7,水平拉:.7};
 const ROMREF={hf:[133.8,130.4,130.8,127.2],he:[18.1,17.4,16.7,13.5],adf:[13.8,12.7,11.6,11.9]};
 function refOf(it,m){const [n,k,base]=it,a=m.age,sx=m.sex;if(!a||!sx)return base;const o=ROMREF[k];
@@ -182,18 +206,18 @@ function refOf(it,m){const [n,k,base]=it,a=m.age,sx=m.sex;if(!a||!sx)return base
 const romFor=m=>ROM.map(it=>[it[0],it[1],refOf(it,m)]);
 function setProfile(){edit(view.id,m=>{m.sex=V('ps');m.age=num(V('pa'))})}
 const e1=l=>l.kg&&l.reps?l.kg*(1+l.reps/30):null;
-function lp(m,n,upTo){const b={};m.logs.filter(l=>l.ex==n&&(!upTo||l.d<=upTo)&&e1(l)).forEach(l=>{const v=Math.round(e1(l)*10)/10;if(!b[l.d]||v>b[l.d])b[l.d]=v});
-  return Object.keys(b).sort().map(d=>({d,v:b[d]}))}
+function lp(m,n,upTo){const G=grpOf(n),b={};m.logs.filter(l=>G.includes(l.ex)&&(!upTo||l.d<=upTo)&&e1(l)).forEach(l=>{const v=Math.round(e1(l)*10)/10;if(!b[l.d]||v>b[l.d].v)b[l.d]={v,ex:l.ex}});
+  return Object.keys(b).sort().map(d=>({d,v:b[d].v,ex:b[d].ex}))}
 function abil(m,t,upTo){
   const bw=(m.body.filter(b=>b.w!=null).pop()||{}).w,g=k=>t&&t.s[k]!=null?t.s[k]:null,p3=a=>{const v=avg(a);return v==null?null:v/3*100};
   const peer=m.sex&&m.age,bd=peer?ageBand(m.age):0,sx=m.sex=='女'?'F':'M';let core=null,end=null;
   if(t&&t.s.plank!=null){const q=PL[sx],f=[1,.9,.8,.7,.6][bd];core=peer?cl(interp(t.s.plank,[[0,0],[q[0]*f,25],[q[1]*f,50],[q[2]*f,75],[q[2]*f*1.4,100]])):cl(t.s.plank/120*100)}
   const eu=t&&t.s.push!=null?(peer?(()=>{const [a,b,c,d]=PU[sx][bd];return cl(interp(t.s.push,[[0,0],[a,30],[b,50],[c,70],[d,90],[d*1.4,100]]))})():cl(t.s.push/40*100)):null;
-  const el=t&&t.s.chair!=null?(peer?(()=>{const q=CH[sx][bd];return cl(interp(t.s.chair,[[0,0],[q-2.5,25],[q,50],[q+2.5,75],[q+5,100]]))})():cl(t.s.chair/34*100)):null;end=avg([eu,el]);
+  const el=t&&t.s.chair!=null?(peer?(()=>{const q=CH[sx][bd];return cl(interp(t.s.chair,[[0,0],[q-2.5,25],[q,50],[q+2.5,75],[q+5,100]]))})():cl(t.s.chair/34*100)):null;end=avg([eu,el]);const cd=t&&t.s.cardio!=null?cl(interp(t.s.cardio,CR[sx])):null;
   const sf=m.age<=35?1:m.age<=59?.88:m.age<=79?.72:.61;
   const str=bw?avg(LIFTS.map(([n,s])=>{const p=lp(m,n,upTo);if(!p.length)return null;const r=Math.max(...p.map(x=>x.v))/bw;
     if(!peer)return cl(r/s*100);const L=LV[n],k=(sx=='F'?FF[n]:1)*sf;return cl(interp(r,[[0,0],[L[0]*k,15],[L[1]*k,30],[L[2]*k,50],[L[3]*k,75],[L[4]*k,100]]))})):null;
-  return [core,p3([g('balL'),g('balR')]),(mobS(t,m)??p3(['shL','shR','lgL','lgR','anL','anR','sq'].map(g))),str,end]}
+  return [core,p3([g('balL'),g('balR')]),(mobS(t,m)??p3(['shL','shR','lgL','lgR','anL','anR','sq'].map(g))),str,end,cd]}
 
 function chart(pts,o={}){
   if(pts.length<2)return '<div class="mut">至少記錄兩筆才會顯示趨勢</div>';
@@ -202,14 +226,16 @@ function chart(pts,o={}){
   const X=i=>L+i*(W-L-R)/n,Y=v=>T+(mx-v)/(mx-mn)*(H-T-B),line=pts.map((x,i)=>X(i)+','+Y(x.v)).join(' '),dt=s=>s?String(s).slice(5):'';
   const grid=[0,.5,1].map(f=>{const y=T+(H-T-B)*f;return `<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" style="stroke:var(--bd)"/><text x="${L-4}" y="${y+3}" text-anchor="end" font-size="9" style="fill:var(--mut)">${Math.round((mx-(mx-mn)*f)*10)/10}</text>`}).join('');
   const k=Math.max(1,Math.ceil((n+1)/Math.floor((W-L-R)/30))),li=pts.map((x,i)=>i).filter(i=>(n-i)%k==0),rv=v=>Math.round(v*10)/10;
-  const labs=li.map(i=>{const v=pts[i].v,nb=[pts[i-1],pts[i+1]].filter(Boolean).map(q=>q.v),low=nb.length&&nb.every(q=>v<q),last=i==n;
+  const labs=li.filter(i=>i!==o.star).map(i=>{const v=pts[i].v,nb=[pts[i-1],pts[i+1]].filter(Boolean).map(q=>q.v),low=nb.length&&nb.every(q=>v<q),last=i==n;
     return `<text x="${X(i)}" y="${low?Y(v)+15:Y(v)-8}" text-anchor="${last?'end':'middle'}" font-size="${last?11:9.5}" ${last?'font-weight="600" ':''}style="fill:var(--tx)">${rv(v)}</text>`}).join('');
   const di=(W-L-R)/n*k>=34?li:[0,n],dts=[...new Set(di)].map(i=>`<text x="${X(i)}" y="${H-3}" text-anchor="${i==0?'start':i==n?'end':'middle'}" font-size="9" style="fill:var(--mut)">${dt(pts[i].d)}</text>`).join('');
+  const stm=o.star!=null?(()=>{const q=pts[o.star],x=X(o.star),y=Y(q.v),an=x>W-R-50?'end':x<L+50?'start':'middle';
+    return `<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke-width="1.2" stroke-dasharray="4 3" style="stroke:#d97706"/><circle cx="${x}" cy="${y}" r="8" fill="none" stroke-width="2.5" style="stroke:#d97706"/><text x="${x}" y="${y-12}" text-anchor="${an}" font-size="11" font-weight="700" style="fill:#d97706">★ 最高 ${rv(q.v)}</text>`})():'';
   return `<svg viewBox="0 0 ${W} ${H}" width="100%"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ac);stop-opacity:.35"/><stop offset="1" style="stop-color:var(--ac);stop-opacity:0"/></linearGradient></defs>${grid}<polygon points="${X(0)},${H-B} ${line} ${X(n)},${H-B}" fill="url(#${id})"/><polyline fill="none" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" style="stroke:var(--ac)" points="${line}"/>`+
-   pts.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(x.v)}" r="${i==n?4.5:2.5}" style="fill:var(--ac)"/>`).join('')+labs+dts+`</svg>`;
+   pts.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(x.v)}" r="${i==n?4.5:2.5}" style="${o.main&&x.ex&&x.ex!==o.main?'fill:var(--card);stroke:var(--ac);stroke-width:2':'fill:var(--ac)'}"/>`).join('')+labs+stm+dts+`</svg>`;
 }
 function radar(c,i){
-  const N=['核心','單邊平衡','活動度','力量','耐力'],C=160,CY=150,R=88,P=(k,v)=>{const a=-Math.PI/2+k*2*Math.PI/5;return [C+Math.cos(a)*R*v/100,CY+Math.sin(a)*R*v/100]};
+  const N=['核心','單邊平衡','活動度','力量','耐力','心肺'],C=160,CY=150,R=88,P=(k,v)=>{const a=-Math.PI/2+k*2*Math.PI/N.length;return [C+Math.cos(a)*R*v/100,CY+Math.sin(a)*R*v/100]};
   const poly=a=>a.map((v,k)=>P(k,v||0).join(',')).join(' ');
   return `<svg data-radar="1" viewBox="-20 0 360 290" width="100%" style="max-width:428px;display:block;margin:auto">`+
    [25,50,75,100].map(r=>`<polygon points="${poly(N.map(()=>r))}" fill="none" style="stroke:var(--bd)"/>`).join('')+
@@ -222,14 +248,17 @@ function radarCard(m){
   const a=m.tests[0],b=m.tests.length>1?m.tests[m.tests.length-1]:null,t=b||a,peer=m.sex&&m.age;
   if(!t)return '<div class="card"><h2>身體能力雷達圖</h2><div class="mut">先到「評估」新增一次評估</div></div>';
   const c=abil(m,t),i=b?abil(m,a,addDays(a.d,14)):null;
-  return `<div class="card"><h2>身體能力雷達圖</h2><div class="mut">${peer?'對照：'+esc(m.age)+'歲'+esc(m.sex)+'性同年齡層常模':'尚未填性別與年齡，目前用固定標準評分；到「進度」頁填寫後可與同齡比較'}</div>${radar(c,i)}${c[3]==null?'<div class="mut">力量分數需要先記錄體重與六大動作。</div>':''}`+
-   `<div class="mut" style="margin-top:6px">${b?'實線＝最新，虛線＝初測。':''}核心、耐力、力量：50 分約為同齡一般水準，75 以上算優秀；活動度：100 分＝達同齡平均參考值；平衡：單腳站立評分（3 分＝100）。</div>`+
-   `<details style="margin-top:6px"><summary class="mut">評分依據與限制</summary><div class="mut">耐力＝上肢（伏地挺身，採 CSEP 年齡性別等級，男標準、女跪姿）與下肢（30秒椅子站立，參考 Rikli & Jones 與成人常模研究，年輕成人為估計）兩項平均。力量＝六大動作估算1RM÷體重，對照訓練等級（初學→菁英），依性別與年齡調整，年齡係數參考 2024 年大型力量舉資料。核心＝平板支撐，僅有年輕成人常模，年長者以估計係數調整。活動度參考值取自 CDC 關節活動度研究與常見標準。皆為篩檢用近似值，不是醫療或競賽標準。</div></details></div>`;
+  return `<div class="card"><h2>身體能力雷達圖</h2><div class="mut">${peer?'對照：'+esc(m.age)+'歲'+esc(m.sex)+'性同年齡層常模':'尚未填性別與年齡，目前用固定標準評分；到「進度」頁填寫後可與同齡比較'}</div>${radar(c,i)}${c[3]==null?'<div class="mut">力量分數需要先記錄體重與六大動作。</div>':''}${c[5]==null&&view.p!='r'?'<div class="mut">心肺分數需要在評估時填入登階測驗心率。</div>':''}`+
+   `<div class="mut" style="margin-top:6px">${b?'實線＝最新，虛線＝初測。':''}核心、耐力、力量：50 分約為同齡一般水準，75 以上算優秀；活動度：100 分＝達同齡平均參考值；平衡：單腳站立評分（3 分＝100）；心肺：3 分鐘登階測驗後的恢復心率（心率越低分數越高，50 分約為一般水準）。</div>`+
+   `<details style="margin-top:6px"><summary class="mut">評分依據與限制</summary><div class="mut">耐力＝上肢（伏地挺身，採 CSEP 年齡性別等級，男標準、女跪姿）與下肢（30秒椅子站立，參考 Rikli & Jones 與成人常模研究，年輕成人為估計）兩項平均。力量＝六大動作估算1RM÷體重，對照訓練等級（初學→菁英），依性別與年齡調整，年齡係數參考 2024 年大型力量舉資料。核心＝平板支撐，僅有年輕成人常模，年長者以估計係數調整。活動度參考值取自 CDC 關節活動度研究與常見標準。心肺＝YMCA 3 分鐘登階測驗，結束後 1 分鐘脈搏對照男女分級標準（各年齡層標準差異不大，未再細分年齡）。皆為篩檢用近似值，不是醫療或競賽標準。</div></details></div>`;
 }
+const LNOTE='同類動作（例如坐姿划船→水平拉）一併納入估算；★＝估算最高值，可作為參考。';
 function liftCards(m,only){
   return LIFTS.map(([n])=>{const p=lp(m,n);if(only&&p.length<2)return '';
-    const d=p.length>1?Math.round((p[p.length-1].v-p[0].v)*10)/10:0;
-    return `<div class="card"><div class="split"><h2>${n}</h2>${p.length?`<div><b class="big">${p[p.length-1].v}</b><span class="mut"> kg 估1RM</span>${p.length>1?` <span class="${d>=0?'up':'warn'}">${d>=0?'▲':'▼'}${Math.abs(d)}</span>`:''}</div>`:''}</div>`+(p.length?chart(p,{h:90}):'<div class="mut">尚無紀錄，到「訓練」新增</div>')+`</div>`}).join('');
+    const d=p.length>1?Math.round((p[p.length-1].v-p[0].v)*10)/10:0,mi=p.length>1?p.reduce((a,x,i)=>x.v>=p[a].v?i:a,0):null,mx=mi!=null?p[mi]:null,vs=[...new Set(p.map(x=>x.ex))].filter(e=>e!==n);
+    return `<div class="card"><div class="split"><h2>${n}</h2>${p.length?`<div><b class="big">${p[p.length-1].v}</b><span class="mut"> kg 估1RM</span>${p.length>1?` <span class="${d>=0?'up':'warn'}">${d>=0?'▲':'▼'}${Math.abs(d)}</span>`:''}</div>`:''}</div>`+(p.length?chart(p,{h:100,star:mi,main:n}):'<div class="mut">尚無紀錄，到「訓練」新增</div>')+
+     (vs.length?`<div class="mut">● ${esc(n)}　○ 同類動作：${vs.map(esc).join('、')}</div>`:'')+
+     (mx?`<div style="margin-top:4px"><b style="color:#d97706">★ 最高 ${mx.v} kg</b> <span class="mut">${esc(mx.d)}｜${esc(mx.ex)}</span></div>`:'')+`</div>`}).join('');
 }
 const sv=(t,k)=>t&&t.s[k]!=null?t.s[k]:'-';
 function cell(t,[n,k,two],fl=1){
@@ -251,7 +280,7 @@ function assessResults(m,fl){
   const hd=`<tr><th>項目</th><th>${esc(a.d)}</th>${b?`<th>${esc(b.d)}</th>`:''}</tr>`,c2=(x,y)=>`<td>${x}</td>${b?`<td>${y}</td>`:''}`;
   const pc=(t,k)=>{const v=t&&t.post&&t.post[k];return !v?'-':`<span style="color:${v=='正常'?'inherit':'#d97706'}">${esc(v)}</span>`};
   let h=`<div class="card"><h2>一、靜態評估（姿勢）</h2><table>${hd}`+POST.map(([n,k])=>`<tr><td>${n}</td>${c2(pc(a,k),pc(b,k))}</tr>`).join('')+`</table><div class="mut">橘色＝與正常不同的姿勢特徵</div></div>`;
-  h+=`<div class="card"><h2>二、動作測試</h2><div class="mut">0–3分，≤1分標紅${fl?'，⚠＝左右差1分以上':''}</div><table>${hd}`+MOVES.map(t=>`<tr><td>${t[0]}</td>${c2(cell(a,t,fl),cell(b,t,fl))}</tr>`).join('')+[['平板支撐(秒)','plank'],['伏地挺身(次)','push'],['30秒椅子站立(次)','chair']].map(([n,k])=>`<tr><td>${n}</td>${c2(sv(a,k),sv(b,k))}</tr>`).join('')+`</table></div>`;
+  h+=`<div class="card"><h2>二、動作測試</h2><div class="mut">0–3分，≤1分標紅${fl?'，⚠＝左右差1分以上':''}</div><table>${hd}`+MOVES.map(t=>`<tr><td>${t[0]}</td>${c2(cell(a,t,fl),cell(b,t,fl))}</tr>`).join('')+[['平板支撐(秒)','plank'],['伏地挺身(次)','push'],['30秒椅子站立(次)','chair'],['登階後1分鐘心率(次/分)','cardio']].map(([n,k])=>`<tr><td>${n}</td>${c2(sv(a,k),sv(b,k))}</tr>`).join('')+`</table></div>`;
   h+=`<div class="card"><h2>三、活動度測試</h2><div class="mut"><b style="color:var(--ok)">■</b>正常（≥90%參考值）　<b style="color:#d97706">■</b>輕度受限（75–90%）　<b style="color:var(--warn)">■</b>明顯受限（&lt;75%）${fl?'　⚠左右差≥10°':''}</div><table>${hd}`+romFor(m).map(([n,k,ref])=>`<tr><td>${n}<div class="mut">參考 ${ref}°</div></td>${c2(chips(a,k,ref,fl),chips(b,k,ref,fl))}</tr>`).join('')+`</table><div class="mut" style="margin-top:6px">${m.sex&&m.age?`參考值依${m.age}歲${esc(m.sex)}性調整（髖屈曲、髖伸展、踝背屈取自 CDC 關節活動度研究，其餘為常見 AAOS 標準依年齡估計）`:'未填性別年齡，使用常見 AAOS 標準'}。個人差異大，僅供篩檢參考。</div></div>`;
   const lt=b||a;if(fl&&lt.note)h+=`<div class="card"><h2>備註</h2>${esc(lt.note)}</div>`;
   return h;
@@ -261,7 +290,7 @@ function assessForm(m){
   return `<div class="card"><h2>新增評估</h2><select id="stage"><option>${m.tests.length?'複測':'體驗課'}</option><option>${m.tests.length?'體驗課':'複測'}</option></select>`+
    `<h2 style="margin-top:14px">一、靜態評估</h2>`+POST.map(([n,k,o])=>`<div class="row" style="align-items:center"><div>${n}</div>${sel('p_'+k,o,'未測')}</div>`).join('')+
    `<h2 style="margin-top:14px">二、動作測試</h2><div class="mut">3＝標準　2＝有代償　1＝無法完成　0＝疼痛</div>`+MOVES.map(([n,k,two])=>`<div class="row" style="align-items:center"><div>${n}</div>`+(two?[k+'L',k+'R']:[k]).map(x=>sel('t_'+x,[0,1,2,3],two?(x.endsWith('L')?'左':'右'):'-')).join('')+(two?'':'<div></div>')+`</div>`).join('')+
-   `<div class="row"><input id="t_plank" type="number" placeholder="平板支撐（秒）"><input id="t_push" type="number" placeholder="伏地挺身（${m.sex=='女'?'跪姿':'標準'}・次）"></div><div class="row"><input id="t_chair" type="number" placeholder="30秒椅子站立（次・下肢耐力）"></div>`+
+   `<div class="row"><input id="t_plank" type="number" placeholder="平板支撐（秒）"><input id="t_push" type="number" placeholder="伏地挺身（${m.sex=='女'?'跪姿':'標準'}・次）"></div><div class="row"><input id="t_chair" type="number" placeholder="30秒椅子站立（次・下肢耐力）"></div><div class="row"><input id="t_cardio" type="number" inputmode="numeric" placeholder="登階後 1 分鐘心率（次/分・心肺）"></div><details><summary class="mut">心肺耐力測法（3 分鐘登階，不需跑步機）</summary><div class="mut">器材：約 30 公分（12 吋）高的穩固箱子或踏階、手機節拍器設 96 BPM。<br>做法：跟著節拍「右腳上、左腳上、右腳下、左腳下」，每拍一個動作，持續 3 分鐘。<br>結束後 5 秒內坐下，立刻量 1 分鐘脈搏（手腕、頸動脈或手錶皆可），把次數填進來。心率越低，心肺越好。<br>膝蓋、平衡有疑慮或無法完成的會員可以不測，留空即可。</div></details>`+
    `<h2 style="margin-top:14px">三、活動度測試（度）</h2><div class="mut">輸入量到的角度，輸入框會依參考值變色</div>`+romFor(m).map(([n,k,ref])=>`<div class="row" style="align-items:center"><div>${n}<div class="mut">參考 ${ref}°</div></div>`+['L','R'].map(x=>`<input id="r_${k}${x}" type="number" inputmode="decimal" placeholder="${x=='L'?'左':'右'}" oninput="rc(this,${ref})">`).join('')+`</div>`).join('')+
    `<input id="t_note" placeholder="備註（疼痛、代償觀察…）" style="margin-top:8px"><button class="pri" style="margin-top:8px" onclick="addTest()">儲存評估</button></div>`;
 }
@@ -269,7 +298,7 @@ function assessSummary(m){
   const t=m.tests[m.tests.length-1];if(!t)return '【評估】無';
   const po=POST.filter(([n,k])=>t.post&&t.post[k]&&t.post[k]!='正常').map(([n,k])=>n+':'+t.post[k]).join('、');
   const rm=romFor(m).map(([n,k,ref])=>['L','R'].map(x=>{const v=t.rom&&t.rom[k+x];return v==null?null:`${n}${x=='L'?'左':'右'}${v}°(參考${ref}°,${['正常','輕度受限','明顯受限'][rs(v,ref)]})`}).filter(Boolean).join('、')).filter(Boolean).join('；');
-  return `【最新評估 ${t.d}】\n靜態姿勢異常：${po||'無或未測'}\n動作測試：`+MOVES.map(([n,k,two])=>n+(two?` 左${sv(t,k+'L')}/右${sv(t,k+'R')}`:sv(t,k))).join('；')+`；平板${sv(t,'plank')}秒；伏地挺身${sv(t,'push')}次；30秒椅子站立${sv(t,'chair')}次\n活動度：${rm||'未測'}${t.note?'\n備註：'+t.note:''}`;
+  return `【最新評估 ${t.d}】\n靜態姿勢異常：${po||'無或未測'}\n動作測試：`+MOVES.map(([n,k,two])=>n+(two?` 左${sv(t,k+'L')}/右${sv(t,k+'R')}`:sv(t,k))).join('；')+`；平板${sv(t,'plank')}秒；伏地挺身${sv(t,'push')}次；30秒椅子站立${sv(t,'chair')}次；登階後1分鐘心率${sv(t,'cardio')}次/分\n活動度：${rm||'未測'}${t.note?'\n備註：'+t.note:''}`;
 }
 const LIB={squat:['深蹲','前蹲舉','高腳杯深蹲','箱式深蹲'],hinge:['硬舉','羅馬尼亞硬舉','相撲硬舉','臀橋'],hpush:['臥推','啞鈴臥推','上斜啞鈴臥推','伏地挺身'],vpush:['肩推','啞鈴肩推','地雷管推舉'],vpull:['垂直拉','引體向上','反握下拉'],hpull:['水平拉','啞鈴划船','坐姿划船','胸靠划船'],uni:['後腳抬高蹲','弓箭步蹲','分腿蹲','登階','單腳羅馬尼亞硬舉','側弓箭步'],core:['平板支撐','死蟲','鳥狗式','側橋','農夫走路','反向捲腹']};
 const PNAME={squat:'深蹲類',hinge:'硬舉類',hpush:'水平推',vpush:'垂直推',vpull:'垂直拉',hpull:'水平拉',uni:'單邊',core:'核心'};
@@ -349,7 +378,7 @@ function recPlan(i){
   if(!ex||bad){view.tm=[d,i,!ex?'請先選擇動作':bad[1]+'請填實際完成的數字（目前是「'+r[bad[0]]+'」）'];render();return}
   const lid=Date.now().toString(36)+i;view.tm=null;if(view.dr)delete view.dr[dk(d,i)];
   edit(view.id,mm=>{mm.logs.push({id:lid,d,ex,kg:f.kg.n,sets:f.sets.n,reps:f.reps.n,rpe:f.rpe.n,sore:'',pain:null,note:String(r.note||'').trim()});mm.plan[d][i].lid=lid})}
-function unrec(i){
+function unrec(i){view.le=null;
   const m=cur(),d=tdd(),x=((m.plan||{})[d]||[])[i],l=logOf(m,x);if(!x)return;
   if(l){view.dr=view.dr||{};view.dr[dk(d,i)]={b:sig(x),ex:l.ex,kg:l.kg==null?'':String(l.kg),sets:l.sets==null?'':String(l.sets),reps:l.reps==null?'':String(l.reps),rpe:l.rpe==null?'':String(l.rpe),note:l.note||''}}
   edit(view.id,mm=>{if(l)mm.logs=mm.logs.filter(q=>q.id!==l.id);delete mm.plan[d][i].lid})}
@@ -360,7 +389,8 @@ function trainPlan(m){
   if(!pl.length)return h+`<div class="mut" style="margin:8px 0">這天沒有預排課表。可以到「課表」預排，或直接用下方「新增其他動作」記錄。</div><button style="width:100%" onclick="toPlan()">到課表預排這天</button></div>`;
   h+=pl.map((x,i)=>{
     const l=logOf(m,x);
-    if(l)return `<div class="split" style="margin:6px 0;align-items:center;padding:8px 0;border-top:1px solid var(--bd)"><span style="flex:1"><span class="up">✓</span> <b>${esc(l.ex)}</b> ${l.kg!=null?esc(l.kg)+'kg×':''}${l.sets!=null?esc(l.sets):'-'}×${l.reps!=null?esc(l.reps):'-'}${l.rpe!=null?' RPE'+esc(l.rpe):''}${l.note?` <span class="mut">${esc(l.note)}</span>`:''}</span><button style="flex:0 0 auto" onclick="unrec(${i})">↩ 撤回修改</button></div>`;
+    if(l&&view.le===m.logs.indexOf(l)&&view.lw=='p')return logEditHTML(m,m.logs.indexOf(l));
+    if(l)return `<div class="split" style="margin:6px 0;align-items:center;padding:8px 0;border-top:1px solid var(--bd)"><span style="flex:1"><span class="up">✓</span> <b>${esc(l.ex)}</b> ${l.kg!=null?esc(l.kg)+'kg×':''}${l.sets!=null?esc(l.sets):'-'}×${l.reps!=null?esc(l.reps):'-'}${l.rpe!=null?' RPE'+esc(l.rpe):''}${l.note?` <span class="mut">${esc(l.note)}</span>`:''}</span><span style="flex:0 0 auto;white-space:nowrap"><button onclick="editLog(${m.logs.indexOf(l)},'p')">✎ 修改</button> <button onclick="unrec(${i})">↩ 撤回</button></span></div>`;
     const r=dget(d,i,x)||dflt(x),ms=view.tm&&view.tm[0]==d&&view.tm[1]==i?`<div class="warn" style="font-size:14px">${esc(view.tm[2])}</div>`:'',
      inp=(f,ph)=>`<input inputmode="decimal" placeholder="${ph}" value="${esc(r[f])}" oninput="dset(${i},'${f}',this.value)">`;
     return `<div class="card" style="margin:8px 0;background:var(--bg)"><input id="te${i}" readonly onclick="pickEx('te${i}')" oninput="dset(${i},'ex',this.value)" value="${esc(r.ex)}" style="cursor:pointer;font-weight:600">`+
@@ -406,28 +436,54 @@ function ask(msg,fn){cf=fn;let d=$('#modal');if(!d){d=document.createElement('di
   d.innerHTML=`<div class="mb" onclick="ok0()"><div class="mc" onclick="event.stopPropagation()"><div style="margin-bottom:16px">${esc(msg)}</div><div class="row"><button onclick="ok0()">取消</button><button class="pri" onclick="ok1()">確定刪除</button></div></div></div>`}
 const ok0=()=>{cf=null;const d=$('#modal');if(d)d.innerHTML=''},ok1=()=>{const f=cf;ok0();if(f)f()};
 const askDelGoal=id=>ask('確定刪除這個目標？',()=>delGoal(id));
+const editLog=(i,w)=>{view.le=i;view.lw=w;render()};
+function logEditHTML(m,i){const l=m.logs[i],f=(id,v,ph,nm)=>`<input id="${id}" ${nm?'type="number" step="any" inputmode="decimal" ':''}placeholder="${ph}" value="${v==null?'':esc(v)}">`;
+  return `<div class="card" style="margin:8px 0;background:var(--bg)"><input id="led" type="date" value="${esc(l.d)}"><input id="lee" readonly onclick="pickEx('lee')" value="${esc(l.ex)}" style="cursor:pointer;font-weight:600;margin-top:8px"><div class="row">${f('lek',l.kg,'kg',1)}${f('les',l.sets,'組',1)}${f('ler',l.reps,'次',1)}${f('lep',l.rpe,'RPE',1)}</div><div class="row">${f('lez',l.sore,'痠痛部位')}${f('len',l.pain,'痠痛0-10',1)}</div>${f('lem',l.note,'備註')}<div id="ferr" class="warn"></div><div class="row"><button onclick="view.le=null;render()">取消</button><button class="pri" onclick="saveLog(${i})">儲存</button></div><button class="warn" style="width:100%" onclick="delLog(${i})">刪除這筆紀錄</button></div>`}
+function saveLog(i){const d=V('led'),ex=V('lee').trim(),p={kg:num(V('lek')),sets:num(V('les')),reps:num(V('ler')),rpe:num(V('lep')),pain:num(V('len'))},sore=V('lez').trim(),note=V('lem').trim();
+  if(!d||!ex){ferr('日期與動作不能空白');return}
+  view.le=null;edit(view.id,m=>{Object.assign(m.logs[i],{d,ex,sore,note},p)})}
+function delLog(i){ask('確定刪除這筆訓練紀錄？',()=>{view.le=null;edit(view.id,m=>{const id=m.logs[i].id;m.logs.splice(i,1);if(id)Object.values(m.plan||{}).forEach(a=>a.forEach(x=>{if(x.lid===id)delete x.lid}))})})}
 function logsHTML(m){
-  const g={};m.logs.forEach(l=>(g[l.d]=g[l.d]||[]).push(l));const ks=Object.keys(g).sort().reverse().slice(0,20),W=['日','一','二','三','四','五','六'];
-  return `<h2 style="margin:16px 2px 0">最近紀錄</h2>`+(ks.length?ks.map(d=>`<div class="card"><div class="split"><b>${esc(d)}</b><span class="mut">週${W[new Date(d+'T00:00').getDay()]}｜${g[d].length} 個動作</span></div>`+g[d].map(l=>`<div style="margin:6px 0">${esc(l.ex)} ${l.kg!=null?esc(l.kg)+'kg×'+esc(l.sets)+'×'+esc(l.reps):''}${l.rpe!=null?' RPE'+esc(l.rpe):''}${l.sore?` <span class="warn">${esc(l.sore)} ${esc(l.pain)}/10</span>`:''}${l.note?`<div class="mut">${esc(l.note)}</div>`:''}</div>`).join('')+`</div>`).join(''):'<div class="card mut">還沒有紀錄</div>');
+  const g={};m.logs.forEach((l,i)=>(g[l.d]=g[l.d]||[]).push([l,i]));const all=Object.keys(g).sort().reverse(),ks=all.slice(0,view.lall?9999:20),W=['日','一','二','三','四','五','六'];
+  return `<h2 style="margin:16px 2px 0">最近紀錄</h2>`+(ks.length?ks.map(d=>`<div class="card"><div class="split"><b>${esc(d)}</b><span class="mut">週${W[new Date(d+'T00:00').getDay()]}｜${g[d].length} 個動作</span></div>`+g[d].map(([l,i])=>view.le===i&&view.lw=='r'?logEditHTML(m,i):`<div class="split" style="margin:6px 0;align-items:center"><span style="flex:1">${esc(l.ex)} ${l.kg!=null?esc(l.kg)+'kg×'+esc(l.sets)+'×'+esc(l.reps):''}${l.rpe!=null?' RPE'+esc(l.rpe):''}${l.sore?` <span class="warn">${esc(l.sore)}${l.pain!=null?' '+esc(l.pain)+'/10':''}</span>`:''}${l.note?`<div class="mut">${esc(l.note)}</div>`:''}</span><button class="ib" onclick="editLog(${i},'r')">✎</button></div>`).join('')+`</div>`).join('')+(all.length>20?`<button style="width:100%" onclick="view.lall=!view.lall;render()">${view.lall?'只顯示最近 20 天':'顯示更早的紀錄（共 '+all.length+' 天）'}</button>`:''):'<div class="card mut">還沒有紀錄</div>');
 }
 const topNav=c=>`<div class="row"><button class="${c=='home'?'pri':''}" onclick="go('home')">🏠 首頁</button><button class="${c=='list'?'pri':''}" onclick="go('list')">👥 會員</button></div>`;
 const openTrain=(id,d)=>{view={p:'m',id,tab:4,sd:d,td:d,cm:d.slice(0,7)};render();scrollTo(0,0)};
 const openDay=(id,d)=>{view={p:'m',id,tab:3,sd:d,cm:d.slice(0,7)};render();scrollTo(0,0)};
+const NOTEKW=/痛|不舒服|不適|痠|酸|緊|卡|麻|拉傷|扭|受傷|怪怪|不順|代償|夾|刺|僵/;
+const REG=[['肩頸',/肩|頸|脖|斜方|上背|胸椎/,['shf','ser','sir','tr'],['sho','head','spine'],[]],['下背／髖',/腰|下背|薦|臀|髖|胯|鼠蹊/,['hf','he','hir','slr'],['pel','spine'],['hh']],['膝',/膝|大腿|股四|髕/,['adf','hf'],['knee','foot'],['sq','lu','bal']],['踝足',/踝|足|腳|小腿|跟/,['adf'],['foot','knee'],['bal','sq']],['手肘手腕',/肘|腕|手|前臂/,['shf','ser','sir'],['sho'],[]]];
+function rel(m,txt){const t=m.tests[m.tests.length-1],hs=[];
+  REG.filter(r=>r[1].test(txt)).slice(0,2).forEach(([nm,re,rk,pk,mk])=>{const f=[];
+    if(t){romFor(m).forEach(([n,k,ref])=>{if(rk.includes(k))['L','R'].forEach(x=>{const v=t.rom&&t.rom[k+x];if(v!=null&&rs(v,ref)>0)f.push(n+(x=='L'?'左':'右')+v+'°')})});
+      POST.forEach(([n,k])=>{const v=t.post&&t.post[k];if(pk.includes(k)&&v&&v!='正常')f.push(n+'：'+v)});
+      MOVES.forEach(([n,k,two])=>{if(mk.includes(k))(two?[k+'L',k+'R']:[k]).forEach(x=>{const v=t.s[x];if(v!=null&&v<=1)f.push(n+(two?(x.endsWith('L')?'左':'右'):'')+v+'分')})})}
+    hs.push(nm+'：'+(f.length?f.join('、'):t?'最新評估沒有明顯異常':'尚無評估'))});
+  return hs.join('；')}
 function homeHTML(){
   const td=today(),W=['日','一','二','三','四','五','六'],wd=new Date(td+'T00:00').getDay(),ws=addDays(td,-wd),we=addDays(td,6-wd),ym=td.slice(0,7);
   let wk=0,mo=0;members.forEach(m=>{const a=new Set(),b=new Set(m.logs.filter(l=>l.d.startsWith(ym)).map(l=>l.d));m.logs.forEach(l=>{if(l.d>=ws&&l.d<=we)a.add(l.d)});Object.keys(m.plan||{}).forEach(d=>{if(d>=ws&&d<=we)a.add(d)});wk+=a.size;mo+=b.size});
   const tdy=members.map(m=>[m,(m.plan||{})[td]||[],m.logs.filter(l=>l.d==td)]).filter(x=>x[1].length||x[2].length);
   const up=[];members.forEach(m=>Object.keys(m.plan||{}).forEach(d=>{if(d>td&&d<=addDays(td,7))up.push([d,m])}));up.sort((a,b)=>a[0]<b[0]?-1:1);
-  const at=[];members.forEach(m=>{
-    const ld=m.logs.map(l=>l.d).sort().pop();if(ld&&dd(td,ld)>=14)at.push([m,`已 ${dd(td,ld)} 天沒有上課紀錄`]);
-    const so=m.logs.filter(l=>l.sore&&l.pain>=5&&dd(td,l.d)>=0&&dd(td,l.d)<=7).pop();if(so)at.push([m,`近期痠痛：${so.sore} ${so.pain}/10`]);
-    const g=m.goals.find(g=>pct(g)>=.8&&pct(g)<1);if(g)at.push([m,`「${g.name}」已達 ${Math.round(pct(g)*100)}%，快達標了`]);
-    if(!m.tests.length)at.push([m,'還沒有體驗評估']);else if(!m.sex||!m.age)at.push([m,'尚未填性別年齡，無法同齡比較']);});
+  const nt=[],an=[],ot=[],ar=([m,t,f,h])=>`<div style="margin:10px 0"><div style="cursor:pointer" onclick="${f}"><b>${esc(m.name)}</b> <span class="mut">${esc(t)}</span></div>${h?`<div class="mut" style="margin-top:2px;cursor:pointer;text-decoration:underline" onclick="go('m','${m.id}')">🔎 可查閱評估頁｜${esc(h)}</div>`:''}</div>`;
+  members.forEach(m=>{
+    m.logs.filter(l=>dd(td,l.d)>=0&&dd(td,l.d)<=14&&(l.sore||(l.note&&NOTEKW.test(l.note)))).sort((a,b)=>a.d<b.d?1:-1).slice(0,2).forEach(l=>{
+      const x=(l.sore?l.sore+(l.pain!=null?' '+l.pain+'/10':''):'')+(l.sore&&l.note?'，':'')+(l.note||'');
+      nt.push([m,`${l.d.slice(5)} 做「${l.ex}」：${x}`,`openTrain('${m.id}','${l.d}')`,rel(m,(l.sore||'')+' '+(l.note||''))])});
+    const t=m.tests[m.tests.length-1];
+    if(t&&dd(td,t.d)>=0&&dd(td,t.d)<=30){const f=[];
+      MOVES.forEach(([n,k,two])=>{(two?[k+'L',k+'R']:[k]).forEach(x=>{const v=t.s[x];if(v!=null&&v<=1)f.push(n+(two?(x.endsWith('L')?'左':'右'):'')+(v==0?'疼痛':v+'分'))});
+        if(two){const a=t.s[k+'L'],b=t.s[k+'R'];if(a!=null&&b!=null&&Math.abs(a-b)>=1&&a>1&&b>1)f.push(n+'左右差')}});
+      romFor(m).forEach(([n,k,ref])=>['L','R'].forEach(x=>{const v=t.rom&&t.rom[k+x];if(v!=null&&rs(v,ref)==2)f.push(n+(x=='L'?'左':'右')+'明顯受限')}));
+      if(f.length)an.push([m,`新評估（${t.d.slice(5)}）異常：${f.slice(0,4).join('、')}${f.length>4?'…等 '+f.length+' 項':''}`,`go('m','${m.id}')`,''])}
+    const ld=m.logs.map(l=>l.d).sort().pop();if(ld&&dd(td,ld)>=14)ot.push([m,`已 ${dd(td,ld)} 天沒有上課紀錄`,`go('m','${m.id}')`,'']);
+    const g=m.goals.find(g=>pct(g)>=.8&&pct(g)<1);if(g)ot.push([m,`「${g.name}」已達 ${Math.round(pct(g)*100)}%，快達標了`,`go('m','${m.id}')`,'']);
+    if(m.tests.length&&(!m.sex||!m.age))ot.push([m,'尚未填性別年齡，無法同齡比較',`go('m','${m.id}')`,'']);});
+  const at=[...nt,...an,...ot];
   const st=(n,t)=>`<div class="card" style="margin:8px 0;text-align:center"><div class="big"><b>${n}</b></div><div class="mut">${t}</div></div>`,row=(m,c,f)=>`<div style="margin:8px 0;cursor:pointer" onclick="${f}"><b>${esc(m.name)}</b> <span class="mut">${c}</span></div>`;
   return topNav('home')+`<h1>首頁</h1><div class="mut">${td}（週${W[wd]}）${notice?'｜'+esc(notice):''}</div><div class="row">${st(members.length,'會員')}${st(wk,'本週課程')}${st(mo,'本月已上課')}</div>`+
    `<div class="card"><h2>今日課程</h2>`+(tdy.length?tdy.map(([m,p,l])=>row(m,p.length?'預排 '+p.length+' 個：'+p.slice(0,3).map(x=>esc(x.ex)).join('、')+(p.length>3?'…':''):'已記錄 '+l.length+' 個動作',`openTrain('${m.id}','${td}')`)).join(''):'<div class="mut">今天沒有安排。到會員的「課表」預排課程。</div>')+`</div>`+
    `<div class="card"><h2>未來 7 天</h2>`+(up.length?up.map(([d,m])=>row(m,esc(d.slice(5))+'（週'+W[new Date(d+'T00:00').getDay()]+'）'+m.plan[d].length+' 個動作',`openDay('${m.id}','${d}')`)).join(''):'<div class="mut">未來 7 天還沒有預排課程</div>')+`</div>`+
-   `<div class="card"><h2>需要關注</h2>`+(at.length?at.slice(0,8).map(([m,t])=>row(m,esc(t),`go('m','${m.id}')`)).join(''):'<div class="mut">目前沒有需要特別關注的項目 👍</div>')+`</div>`+
+   `<div class="card"><h2>需要關注</h2>`+(at.length?at.slice(0,10).map(ar).join('')+(at.length>10?`<div class="mut">還有 ${at.length-10} 項未顯示</div>`:''):'<div class="mut">目前沒有需要特別關注的項目 👍</div>')+`</div>`+
    backupHTML();
 }
 function listHTML(){
@@ -442,20 +498,20 @@ function memberHTML(){
   const m=cur();if(!m){view={p:'list',tab:0};return listHTML()}
   let h=`<div class="row" style="align-items:center"><button style="flex:0 0 auto" onclick="go('list')">← 返回</button><button style="flex:0 0 auto" onclick="go('r','${m.id}')">會員視圖</button></div><div class="row" style="align-items:center"><div class="av" style="flex:0 0 44px">${esc((m.name||'?').slice(0,1))}</div><div><h1 style="margin:0">${esc(m.name)}</h1><div class="mut">${m.sex?esc(m.sex)+(m.age?'｜'+esc(m.age)+'歲':'')+'｜':''}${esc(m.goal)}${m.injury?'｜傷痛：'+esc(m.injury):''}</div></div></div>`;
   if(view.tab==0){
-    h+=`<div class="card"><h2>目標進度</h2>`+(m.goals.length?m.goals.map(g=>`<div style="margin:10px 0"><div class="split"><b>${esc(g.name)}</b><span class="mut">${esc(g.start)}→${esc(g.cur)}→${esc(g.target)}${esc(g.unit)}${g.due?'（'+esc(g.due)+'前）':''} <span class="x" onclick="askDelGoal('${g.id}')">✕</span></span></div>`+
+    h+=`<div class="card"><h2>目標進度</h2>`+(m.goals.length?m.goals.map(g=>view.ge===g.id?gEdit(g):`<div style="margin:10px 0"><div class="split"><b>${esc(g.name)}</b><span class="mut">${esc(g.start)}→${esc(g.cur)}→${esc(g.target)}${esc(g.unit)}${g.due?'（'+esc(g.due)+'前）':''} <span class="x" style="padding:0 10px;font-size:20px" onclick="view.ge='${g.id}';render()">✎</span><span class="x" style="padding:0 6px;font-size:20px" onclick="askDelGoal('${g.id}')">✕</span></span></div>`+
       `<div class="bar"><i style="width:${pct(g)*100}%"></i></div><div class="row" style="align-items:center"><div><b>${Math.round(pct(g)*100)}%</b></div><input id="c${g.id}" type="number" step="any" placeholder="目前值"><button onclick="setCur('${g.id}')">更新</button></div></div>`).join(''):'<div class="mut">還沒有目標</div>')+
      `<div class="row"><input id="gn" placeholder="指標（體脂率）"><input id="gu" placeholder="單位（%）"></div><div class="row"><input id="gs" type="number" step="any" placeholder="起點"><input id="gt" type="number" step="any" placeholder="目標值"><input id="gd" type="date"></div><button onclick="addGoal()" style="width:100%">新增目標</button></div>`+
      `<div class="card"><h2>體重趨勢（kg）</h2>${chart(m.body.filter(b=>b.w!=null).map(b=>({d:b.d,v:b.w})))}<h2 style="margin-top:12px">體脂趨勢（%）</h2>${chart(m.body.filter(b=>b.f!=null).map(b=>({d:b.d,v:b.f})))}`+
      `<div class="row"><input id="bd" type="date" value="${today()}"><input id="bw" type="number" step="any" placeholder="體重kg"><input id="bf" type="number" step="any" placeholder="體脂%"></div><button onclick="addBody()" style="width:100%">記錄身體數據</button></div>`+
-     `<div class="card"><h2>基本資料（用於同齡比較）</h2><div class="row"><select id="ps"><option value="">性別</option><option ${m.sex=='男'?'selected':''}>男</option><option ${m.sex=='女'?'selected':''}>女</option></select><input id="pa" type="number" placeholder="年齡" value="${m.age||''}"></div><button onclick="setProfile()" style="width:100%">儲存</button></div><div class="card"><button onclick="delMember()" style="width:100%" class="warn">刪除會員</button></div>`;
+     bodyList(m)+`<div class="card"><h2>基本資料（用於同齡比較）</h2><div class="row"><select id="ps"><option value="">性別</option><option ${m.sex=='男'?'selected':''}>男</option><option ${m.sex=='女'?'selected':''}>女</option></select><input id="pa" type="number" placeholder="年齡" value="${m.age||''}"></div><button onclick="setProfile()" style="width:100%">儲存</button></div><div class="card"><button onclick="delMember()" style="width:100%" class="warn">刪除會員</button></div>`;
   }else if(view.tab==1){
-    h+=radarCard(m)+`<h2 style="margin:16px 2px 0">六大動作表現（估算1RM）</h2>`+liftCards(m);
+    h+=radarCard(m)+`<h2 style="margin:16px 2px 0">六大動作表現（估算1RM）</h2><div class="mut" style="margin:0 2px">${LNOTE}</div>`+liftCards(m);
   }else if(view.tab==2){
     h+=assessResults(m,1)+assessForm(m);
   }else if(view.tab==3){
     h+=calHTML(m);
   }else if(view.tab==4){
-    h+=trainPlan(m)+`<div class="card"><h2>新增其他動作</h2><div class="mut">不在預排內的動作，或臨時加練時使用</div><div class="row"><input id="ld" type="date" value="${tdd()}"><select id="lx">${LIFTS.map(l=>`<option>${l[0]}</option>`).join('')}<option>其他</option></select></div><input id="lo" placeholder="若選「其他」，請輸入動作名稱"><div class="row"><input id="lk" type="number" step="any" placeholder="kg"><input id="ls" type="number" placeholder="組"><input id="lr" type="number" placeholder="次"><input id="lp" type="number" placeholder="RPE"></div><div class="row"><input id="lz" placeholder="痠痛部位"><input id="ln" type="number" placeholder="痠痛0-10"></div><input id="lm" placeholder="備註"><div class="row"><button class="pri" onclick="addLog()">新增紀錄</button></div></div>`+
+    h+=trainPlan(m)+`<div class="card"><h2>新增其他動作</h2><div class="mut">不在預排內的動作，或臨時加練時使用</div><div class="row"><input id="ld" type="date" value="${tdd()}"><select id="lx">${Object.entries(LIB).map(([p,l])=>`<optgroup label="${PNAME[p]}">${l.map(e=>`<option>${esc(e)}</option>`).join('')}</optgroup>`).join('')}<option>其他</option></select></div><input id="lo" placeholder="若選「其他」，請輸入動作名稱"><div class="row"><input id="lk" type="number" step="any" placeholder="kg"><input id="ls" type="number" placeholder="組"><input id="lr" type="number" placeholder="次"><input id="lp" type="number" placeholder="RPE"></div><div class="row"><input id="lz" placeholder="痠痛部位"><input id="ln" type="number" placeholder="痠痛0-10"></div><input id="lm" placeholder="備註"><div class="row"><button class="pri" onclick="addLog()">新增紀錄</button></div></div>`+
      logsHTML(m);
   }else{
     h+=`<div class="card"><h2>目標導向訓練總結</h2><div class="mut">依目標進度、六大動作趨勢、能力雷達與出席，產生評語與接下來 4 週的建議訓練內容。</div><button class="pri" style="margin-top:8px" onclick="askAI('s')">產生訓練總結</button></div>`+
@@ -474,12 +530,12 @@ function reportBody(m){
   if(w.length>1)h+=`<div class="card"><h2>體重趨勢（kg）</h2>${chart(w)}</div>`;
   if(f.length>1)h+=`<div class="card"><h2>體脂趨勢（%）</h2>${chart(f)}</div>`;
   if(m.tests.length)h+=radarCard(m);
-  const lc=liftCards(m,1);if(lc)h+=`<h2 style="margin:16px 2px 0">六大動作表現</h2>`+lc;
+  const lc=liftCards(m,1);if(lc)h+=`<h2 style="margin:16px 2px 0">六大動作表現</h2><div class="mut" style="margin:0 2px">${LNOTE}</div>`+lc;
   if(m.tests.length)h+=assessResults(m,0);
   return h;
 }
 let pdfFile=null,pdfKey='';
-const LT={bg:'#f2f4f8',card:'#fff',tx:'#17202b',mut:'#6b7686',ac:'#2563eb',ac2:'#7c3aed',warn:'#dc2626',ok:'#16a34a',bd:'#e4e8ef',sh:'0 1px 2px rgba(16,24,40,.06),0 4px 12px rgba(16,24,40,.05)'};
+const LT={bg:'#f7f1e8',card:'#fffdf9',tx:'#2e2620',mut:'#8b7d6f',ac:'#a85a32',ac2:'#c99560',warn:'#c0392b',ok:'#5f8a5b',bd:'#ebe0d1',sh:'0 1px 2px rgba(92,64,40,.06),0 8px 24px rgba(92,64,40,.07)'};
 function pdfBox(m){if(!(pdfFile&&pdfKey==m.id+':'+(m.updatedAt||0)))return '';const pf=pdfFile.type=='application/pdf';return `<div>${pf?'PDF':'圖片'}已完成。</div><button class="pri" style="margin-top:6px" onclick="sharePdf()">${pf?'分享 PDF（選「儲存到檔案」）':'分享圖片（選「儲存影像」或 LINE）'}</button><div id="pdfmsg" class="mut"></div>`}
 function reportHTML(m){return `<div class="row"><button style="flex:0 0 auto" onclick="go('m','${m.id}')">← 返回</button><button onclick="dl()">下載報告檔</button></div><div class="row"><button class="pri" onclick="makeFile('pdf')">產生 PDF</button><button class="pri" onclick="makeFile('img')">產生圖片</button></div><div id="pdfst" class="mut">${pdfBox(m)}</div>`+reportBody(m)+`<div id="dlmsg" class="mut">圖片可存到「照片」後直接傳 LINE；PDF 適合留存；報告檔（網頁）用瀏覽器開啟即可。</div>`}
 function loadPdfLib(){
@@ -537,8 +593,8 @@ async function dl(){
 function summary(m){
   const L=['【性別年齡】'+(m.sex||'未填')+' '+(m.age?m.age+'歲':'未填'),'【目標】'+(m.goal||'未填'),'【傷痛史】'+(m.injury||'無')];
   L.push('【目標進度】'+(m.goals.map(g=>`${g.name}：${g.start}→${g.cur}→${g.target}${g.unit}（${Math.round(pct(g)*100)}%${g.due?'，期限'+g.due:''}）`).join('；')||'無'));
-  L.push('【六大動作估算1RM】'+(LIFTS.map(([n])=>{const p=lp(m,n);return p.length?`${n} ${p[0].v}→${p[p.length-1].v}kg（${p.length}次紀錄）`:null}).filter(Boolean).join('；')||'無'));
-  const a=m.tests[0],b=m.tests.length>1?m.tests[m.tests.length-1]:null,N=['核心','單邊平衡','活動度','力量','耐力'],fm=c=>c.map((v,k)=>N[k]+(v==null?'-':Math.round(v))).join(' ');
+  L.push('【六大動作估算1RM】'+(LIFTS.map(([n])=>{const p=lp(m,n);return p.length?`${n}（含同類動作） ${p[0].v}→${p[p.length-1].v}kg，最高${Math.max(...p.map(x=>x.v))}kg（${p.length}次紀錄）`:null}).filter(Boolean).join('；')||'無'));
+  const a=m.tests[0],b=m.tests.length>1?m.tests[m.tests.length-1]:null,N=['核心','單邊平衡','活動度','力量','耐力','心肺'],fm=c=>c.map((v,k)=>N[k]+(v==null?'-':Math.round(v))).join(' ');
   if(a)L.push('【能力分數(0-100)】'+(b?'初測 '+fm(abil(m,a,addDays(a.d,14)))+'；最新 '+fm(abil(m,b)):fm(abil(m,a))));
   L.push(assessSummary(m));
   L.push('【近90天身體數據】'+(m.body.filter(b=>b.d>=ago(90)).map(b=>`${b.d} 體重${b.w??'-'}kg 體脂${b.f??'-'}%`).join('；')||'無'));
@@ -574,6 +630,19 @@ function saveView(){try{const o={};['p','id','tab','sd','td','cm','dr'].forEach(
 function loadView(){try{const o=JSON.parse(localStorage.getItem(VK)||'null');if(!o||!['home','list','m','r'].includes(o.p))return;
   if((o.p=='m'||o.p=='r')&&!cache.some(m=>m.id==o.id))return;if(o.p=='m'&&!(o.tab>=0&&o.tab<=5))return;view=o}catch(e){}}
 function render(){const m=cur();$('#app').innerHTML=view.p=='home'?homeHTML():view.p=='list'?listHTML():view.p=='r'&&m?reportHTML(m):memberHTML();saveView()}
+(function(){
+  const ind=document.createElement('div');ind.id='ptr';ind.textContent='↓ 下拉重新整理';document.body.appendChild(ind);
+  const T=90;let y0=null,pull=0;
+  const busy=()=>document.querySelector('#modal .mb,#sheet .mb,#imod .mb');
+  const reset=()=>{ind.style.transition='';ind.style.transform='translate(-50%,-70px)';ind.style.opacity=0;y0=null;pull=0};
+  addEventListener('touchstart',e=>{y0=(scrollY<=0&&e.touches.length==1&&!busy())?e.touches[0].clientY:null;pull=0},{passive:true});
+  addEventListener('touchmove',e=>{if(y0==null)return;if(scrollY>0||busy()){reset();return}
+    pull=Math.max(0,e.touches[0].clientY-y0);if(pull<12)return;
+    ind.style.transition='none';ind.style.opacity=Math.min(1,pull/T);ind.style.transform='translate(-50%,'+(Math.min(pull,T+30)*.55-70)+'px)';
+    ind.textContent=pull>T?'↑ 放開重新整理':'↓ 下拉重新整理'},{passive:true});
+  addEventListener('touchend',()=>{if(y0!=null&&pull>T){ind.style.transition='';ind.style.transform='translate(-50%,0)';ind.textContent='重新整理中…';try{saveView()}catch(e){}setTimeout(()=>location.reload(),150)}else reset()},{passive:true});
+  addEventListener('touchcancel',reset,{passive:true});
+})();
 init();
 </script>
 </body>
