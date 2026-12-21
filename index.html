@@ -9,12 +9,9 @@
 <meta name="apple-mobile-web-app-title" content="教練工作台">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-:root{color-scheme:light dark;--bg:#f3f5f9;--card:#ffffff;--tx:#16233f;--mut:#6c7a91;--ac:#1f3a68;--ac2:#f26a1b;--pb1:#1f3a68;--pb2:#35599a;--in:#f6f8fb;--nv:rgba(255,255,255,.92);--warn:#d93a2b;--ok:#1f9d63;--bd:#e2e8f1;--sh:0 1px 2px rgba(20,35,70,.05),0 6px 20px rgba(20,35,70,.07);--g1a:#9fd8bb;--g1b:#dcf2e7;--g1t:#2b6f50;--g2a:#f1cf86;--g2b:#fbedcf;--g2t:#85600f;--g3a:#eaa59d;--g3b:#f9dedb;--g3t:#9a443b;--g0a:#c3cfe4;--g0b:#e8eef8;--g0t:#455b84;--t1a:#2f7d5b;--t1p:#2f7d5b;--t1q:#4b9b79;--t2a:#a8781a;--t2p:#a8781a;--t2q:#c79a3a;--t3a:#b5524a;--t3p:#b5524a;--t3q:#cf746b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1420;--card:#172033;--tx:#e8edf6;--mut:#92a2ba;--ac:#86a9f2;--ac2:#ff8a3d;--pb1:#3f6fd8;--pb2:#2f5bbf;--in:#101828;--nv:rgba(23,32,51,.92);--warn:#ff7d6e;--ok:#4cc38a;--bd:#27334b;--sh:none;--t1a:#7fd1a8;--t1p:#3f9b73;--t1q:#2f7d5b;--t2a:#e6bd6a;--t2p:#b8861f;--t2q:#9a6f14;--t3a:#f0a39b;--t3p:#c0605a;--t3q:#a14a45;--g1a:#2f6a52;--g1b:#244a3b;--g1t:#bdeed6;--g2a:#7a5d22;--g2b:#554216;--g2t:#f6dfa6;--g3a:#8a4a45;--g3b:#5f3532;--g3t:#f5c4be;--g0a:#34435f;--g0b:#27324a;--g0t:#b9c8e6}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#0e1420;--card:#172033;--tx:#e8edf6;--mut:#92a2ba;--ac:#86a9f2;--ac2:#ff8a3d;--pb1:#3f6fd8;--pb2:#2f5bbf;--in:#101828;--nv:rgba(23,32,51,.92);--warn:#ff7d6e;--ok:#4cc38a;--bd:#27334b;--sh:none;--t1a:#7fd1a8;--t1p:#3f9b73;--t1q:#2f7d5b;--t2a:#e6bd6a;--t2p:#b8861f;--t2q:#9a6f14;--t3a:#f0a39b;--t3p:#c0605a;--t3q:#a14a45;--g1a:#2f6a52;--g1b:#244a3b;--g1t:#bdeed6;--g2a:#7a5d22;--g2b:#554216;--g2t:#f6dfa6;--g3a:#8a4a45;--g3b:#5f3532;--g3t:#f5c4be;--g0a:#34435f;--g0b:#27324a;--g0t:#b9c8e6}
-:root[data-tier="1"]{--ac:var(--t1a);--pb1:var(--t1p);--pb2:var(--t1q)}
-:root[data-tier="2"]{--ac:var(--t2a);--pb1:var(--t2p);--pb2:var(--t2q)}
-:root[data-tier="3"]{--ac:var(--t3a);--pb1:var(--t3p);--pb2:var(--t3q)}
+:root{color-scheme:light dark;--bg:#f3f5f9;--card:#ffffff;--tx:#16233f;--mut:#6c7a91;--ac:#1f3a68;--ac2:#f26a1b;--pb1:#1f3a68;--pb2:#35599a;--in:#f6f8fb;--nv:rgba(255,255,255,.92);--warn:#d93a2b;--ok:#1f9d63;--bd:#e2e8f1;--sh:0 1px 2px rgba(20,35,70,.05),0 6px 20px rgba(20,35,70,.07);--g1a:#9fd8bb;--g1b:#dcf2e7;--g1t:#2b6f50;--g2a:#f1cf86;--g2b:#fbedcf;--g2t:#85600f;--g3a:#eaa59d;--g3b:#f9dedb;--g3t:#9a443b;--g0a:#c3cfe4;--g0b:#e8eef8;--g0t:#455b84;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1420;--card:#172033;--tx:#e8edf6;--mut:#92a2ba;--ac:#86a9f2;--ac2:#ff8a3d;--pb1:#3f6fd8;--pb2:#2f5bbf;--in:#101828;--nv:rgba(23,32,51,.92);--warn:#ff7d6e;--ok:#4cc38a;--bd:#27334b;--sh:none;--g1a:#2f6a52;--g1b:#244a3b;--g1t:#bdeed6;--g2a:#7a5d22;--g2b:#554216;--g2t:#f6dfa6;--g3a:#8a4a45;--g3b:#5f3532;--g3t:#f5c4be;--g0a:#34435f;--g0b:#27324a;--g0t:#b9c8e6}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0e1420;--card:#172033;--tx:#e8edf6;--mut:#92a2ba;--ac:#86a9f2;--ac2:#ff8a3d;--pb1:#3f6fd8;--pb2:#2f5bbf;--in:#101828;--nv:rgba(23,32,51,.92);--warn:#ff7d6e;--ok:#4cc38a;--bd:#27334b;--sh:none;--g1a:#2f6a52;--g1b:#244a3b;--g1t:#bdeed6;--g2a:#7a5d22;--g2b:#554216;--g2t:#f6dfa6;--g3a:#8a4a45;--g3b:#5f3532;--g3t:#f5c4be;--g0a:#34435f;--g0b:#27324a;--g0t:#b9c8e6}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
 #app{max-width:640px;margin:auto;padding:12px 14px 96px}
@@ -74,7 +71,7 @@ const LIFTS=[['深蹲',1.5],['硬舉',2],['臥推',1],['肩推',.65],['垂直拉
 const LG={深蹲:'squat',硬舉:'hinge',臥推:'hpush',肩推:'vpush',垂直拉:'vpull',水平拉:'hpull'},LEX=['臀橋','伏地挺身'];
 const grpOf=n=>LG[n]?LIB[LG[n]].filter(e=>!LEX.includes(e)):[n];
 const PXG={
-star:["....#......","....#......","...###.....","...###.....","###########",".#########.","..#######..","...#####...","..###.###..","..##...##..",".#.......#."],
+star:["....#....","....#....","...###...","#########",".#######.","..#####..","..##.##..",".##...##."],
 home:[".....##.....","....####....","...######...","..########..",".##########.","..########..","..###..###..","..###..###..","..###..###..","..###..###.."],
 people:["..##....##..",".####..####.",".####..####.","..##....##..","............","#####..#####","#####..#####","#####..#####"],
 clip:["....####....",".##########.",".#........#.",".#.######.#.",".#........#.",".#.######.#.",".#........#.",".#.######.#.",".#........#.",".##########."],
@@ -551,7 +548,7 @@ function listHTML(){
     if(a.w!==b.w)return b.w-a.w;if(a.q!==b.q)return b.q-a.q;if(a.last!==b.last)return a.last<b.last?1:-1;return String(x.name).localeCompare(String(y.name),'zh-Hant')}),
     pins=ord.filter(m=>m.pin),rest=ord.filter(m=>!m.pin),
     card=m=>{const g=m.goals[0],a=A.get(m.id);
-     return `<div class="card" onclick="go('m','${m.id}')" style="cursor:pointer"><div class="row" style="align-items:center;margin:0"><div class="av g${a.tier}" style="flex:0 0 44px">${esc((m.name||'?').slice(0,1))}</div><div><b>${esc(m.name)}</b><div class="mut">${esc(m.goal)||'尚未設定目標'}${a.last?'｜最近訓練 '+esc(a.last):''}</div><div class="mut" style="margin-top:1px">${m.logs.length?`近 7 天上課 ${a.w} 堂｜近 4 週 ${a.q} 堂`:'尚無訓練紀錄'}</div></div><button class="ib" style="flex:0 0 48px;margin:0;border:0;background:none" onclick="event.stopPropagation();togglePin('${m.id}')" aria-label="釘選">${px('star',2.5,m.pin?'color:#f2b01e;margin:auto':'color:var(--mut);opacity:.4;margin:auto')}</button></div>`+
+     return `<div class="card" onclick="go('m','${m.id}')" style="cursor:pointer"><div class="row" style="align-items:center;margin:0"><div class="av g${a.tier}" style="flex:0 0 44px">${esc((m.name||'?').slice(0,1))}</div><div><b>${esc(m.name)}</b><div class="mut">${esc(m.goal)||'尚未設定目標'}${a.last?'｜最近訓練 '+esc(a.last):''}</div><div class="mut" style="margin-top:1px">${m.logs.length?`近 7 天上課 ${a.w} 堂｜近 4 週 ${a.q} 堂`:'尚無訓練紀錄'}</div></div><button class="ib" style="flex:0 0 48px;margin:0;border:0;background:none" onclick="event.stopPropagation();togglePin('${m.id}')" aria-label="釘選">${px('star',2,m.pin?'color:#f2b01e;margin:auto':'color:var(--mut);opacity:.4;margin:auto')}</button></div>`+
       (g?`<div class="bar"><i style="width:${pct(g)*100}%"></i></div><div class="mut">${esc(g.name)} ${Math.round(pct(g)*100)}%</div>`:'')+`</div>`},
     lab=t=>`<div class="mut" style="margin:10px 2px 0;font-weight:600">${t}</div>`;
   return topNav('list')+`<div class="split" style="align-items:center"><h1>會員</h1><button class="pri" onclick="openAdd()" style="width:auto;min-height:36px;padding:4px 16px;border-radius:18px;font-size:14px">＋ 新增</button></div>${notice?`<div class="card mut">${esc(notice)}</div>`:''}${view.pinMsg?`<div class="card warn">${esc(view.pinMsg)}</div>`:''}`+
@@ -694,7 +691,7 @@ const VK='coach-view';
 function saveView(){try{const o={};['p','id','tab','sd','td','cm','dr'].forEach(k=>{if(view[k]!=null)o[k]=view[k]});localStorage.setItem(VK,JSON.stringify(o))}catch(e){}}
 function loadView(){try{const o=JSON.parse(localStorage.getItem(VK)||'null');if(!o||!['home','list','m','r'].includes(o.p))return;
   if((o.p=='m'||o.p=='r')&&!cache.some(m=>m.id==o.id))return;if(o.p=='m'&&!(o.tab>=0&&o.tab<=5))return;view=o}catch(e){}}
-function render(){const m=cur(),tr=(view.p=='m'&&m)?attInfo(m).tier:0;if(tr)document.documentElement.dataset.tier=tr;else delete document.documentElement.dataset.tier;$('#app').innerHTML=view.p=='home'?homeHTML():view.p=='list'?listHTML():view.p=='r'&&m?reportHTML(m):memberHTML();saveView()}
+function render(){const m=cur();$('#app').innerHTML=view.p=='home'?homeHTML():view.p=='list'?listHTML():view.p=='r'&&m?reportHTML(m):memberHTML();saveView()}
 (function(){
   const ind=document.createElement('div');ind.id='ptr';ind.textContent='↓ 下拉重新整理';document.body.appendChild(ind);
   const T=90;let y0=null,pull=0;
