@@ -120,7 +120,7 @@ async function init(){
   }
   sample=async(p,o)=>{o.onText({text:'【已複製到剪貼簿，可貼到任何 AI 使用】\n\n'+p});try{await navigator.clipboard.writeText(p)}catch(e){}};
   loadView();
-  store.watch(l=>{members=sortM(l);const el=document.activeElement;if(!el||!/INPUT|SELECT|TEXTAREA/.test(el.tagName))render()});
+  store.watch(l=>{members=sortM(l);if(quiet)return;const el=document.activeElement;if(!el||!/INPUT|SELECT|TEXTAREA/.test(el.tagName))render()});
   render();
 }
 async function saveFile(name,text,mime){
@@ -377,11 +377,18 @@ function hints(m,d){
 const calSel=d=>{view.sd=d;view.rg=0;view.pe=null;view.mv=false;view.msg='';render()};
 const calNav=n=>{const [y,mo]=(view.cm||today().slice(0,7)).split('-').map(Number),x=new Date(y,mo-1+n,1);view.cm=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0');render()};
 const timeRow=(m,d)=>{const t=(m.times||{})[d]||{};
-  return `<div class="row" style="align-items:center;margin:0 0 6px"><div class="mut" style="flex:0 0 auto">上課時間</div><input type="time" id="cts" value="${esc(t.s||'')}" onchange="saveTime()"><div class="mut" style="flex:0 0 auto">～</div><input type="time" id="cte" value="${esc(t.e||'')}" onchange="saveTime()"></div><div id="terr" class="warn"></div>`};
+  return `<div class="row" style="align-items:center;margin:0 0 6px"><div class="mut" style="flex:0 0 auto">上課時間</div><input type="time" id="cts" value="${esc(t.s||'')}" onchange="startTime()"><div class="mut" style="flex:0 0 auto">～</div><input type="time" id="cte" value="${esc(t.e||'')}" onchange="saveTime()"></div><div id="terr" class="warn"></div>`};
+/* 選時間時只存檔、不重畫畫面，否則 iPad 的時間視窗會被關掉 */
+let quiet=0;
+function startTime(){const s0=V('cts');let e='';
+  if(s0){const [h,mi]=s0.split(':').map(Number),x=Math.min(h*60+mi+60,1439);e=String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0')}
+  $('#cte').value=e;saveTime()}
 function saveTime(){const d=sd(),s0=V('cts'),e0=V('cte'),er=$('#terr'),say=t=>{if(er)er.textContent=t};
   if(!s0&&e0){say('請先填開始時間');return}
   if(s0&&e0&&e0<=s0){say('結束時間要晚於開始時間');return}
-  say('');edit(view.id,m=>{m.times=m.times||{};if(!s0&&!e0)delete m.times[d];else m.times[d]={s:s0,e:e0}})}
+  say('');const id=view.id,m=clone(cur());m.times=m.times||{};if(!s0&&!e0)delete m.times[d];else m.times[d]={s:s0,e:e0};
+  m.updatedAt=Date.now();members=members.map(x=>x.id==id?m:x);quiet++;
+  Promise.resolve(store.save(m)).catch(()=>{const o=$('#terr');if(o)o.textContent='儲存失敗，請稍後再試'}).finally(()=>{quiet--})}
 function addPlan(){const d=sd(),ex=V('px').trim();if(!ex)return;edit(view.id,m=>{m.plan=m.plan||{};(m.plan[d]=m.plan[d]||[]).push({ex,kg:num(V('pkg')),sets:V('pse')||'3',reps:V('pre')||'8',note:V('pno').trim()})})}
 function delPlan(i){ask('確定刪除這個動作？',()=>{const d=sd();edit(view.id,m=>{m.plan[d].splice(i,1);if(!m.plan[d].length)delete m.plan[d]})})}
 const mvOpen=()=>{view.mv=!view.mv;view.msg='';render()};
