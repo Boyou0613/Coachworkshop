@@ -108,7 +108,7 @@ async function replaceAll(list){await tx('members','readwrite',t=>{const s=t.obj
 async function init(){
   try{
     idb=await openDB();cache=await tx('members','readonly',t=>t.objectStore('members').getAll());
-    lastBackup=(await metaGet('lastBackup'))||0;await loadSnaps();
+    lastBackup=(await metaGet('lastBackup'))||0;await loadSnaps();await loadPcal();
     try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
     store={save:async m=>{await tx('members','readwrite',t=>t.objectStore('members').put(m));const i=cache.findIndex(x=>x.id==m.id);i<0?cache.push(m):cache[i]=m;cb(cache)},
       del:async id=>{await tx('members','readwrite',t=>t.objectStore('members').delete(id));cache=cache.filter(x=>x.id!=id);cb(cache)},
@@ -403,7 +403,7 @@ function mvPlan(){const m=cur(),d=sd(),t=V('mvd'),it=(m.plan[d]||[]).filter(x=>!
     if(view.dr)Object.keys(view.dr).forEach(k=>{if(k.startsWith(d+'|')||k.startsWith(t+'|'))delete view.dr[k]});
     view.mv=false;view.sd=t;view.cm=t.slice(0,7);view.rg=0;view.pe=null;view.msg='已把 '+it.length+' 個動作從 '+d+' 調到 '+t;
     edit(view.id,x=>{const mv=x.plan[d].filter(y=>!y.lid),keep=x.plan[d].filter(y=>y.lid);x.plan[t]=(x.plan[t]||[]).concat(mv);if(keep.length)x.plan[d]=keep;else delete x.plan[d];const T=x.times;if(T&&T[d]){if(!T[t])T[t]=T[d];if(!keep.length)delete T[d]}})};
-  if(have)ask(t+' 已經有 '+have+' 個預排動作，要把 '+it.length+' 個動作接在後面嗎？',go);else go()}
+  if(have)ask(t+' 已經有 '+have+' 個預排動作，要把 '+it.length+' 個動作接在後面嗎？',go,'確定');else go()}
 function editPlan(i){view.pe=i;render()}
 function savePlan(i){const d=sd(),v=[V('ee').trim(),num(V('ek')),V('es'),V('er'),V('en').trim()];view.pe=null;
   edit(view.id,m=>{const x=m.plan[d][i];x.ex=v[0]||x.ex;x.kg=v[1];x.sets=v[2]||x.sets;x.reps=v[3]||x.reps;x.note=v[4]})}
@@ -495,8 +495,8 @@ async function askPlanAI(){
   catch(e){aiPlan='AI 暫時無法使用，請稍後再試。';const x=$('#aip');if(x)x.textContent=aiPlan}
 }
 let cf=null;
-function ask(msg,fn){cf=fn;let d=$('#modal');if(!d){d=document.createElement('div');d.id='modal';document.body.appendChild(d)}
-  d.innerHTML=`<div class="mb" onclick="ok0()"><div class="mc" onclick="event.stopPropagation()"><div style="margin-bottom:16px">${esc(msg)}</div><div class="row"><button onclick="ok0()">取消</button><button class="pri" onclick="ok1()">確定刪除</button></div></div></div>`}
+function ask(msg,fn,yes='確定刪除'){cf=fn;let d=$('#modal');if(!d){d=document.createElement('div');d.id='modal';document.body.appendChild(d)}
+  d.innerHTML=`<div class="mb" onclick="ok0()"><div class="mc" onclick="event.stopPropagation()"><div style="margin-bottom:16px">${esc(msg)}</div><div class="row"><button onclick="ok0()">取消</button><button class="pri" onclick="ok1()">${esc(yes)}</button></div></div></div>`}
 const ok0=()=>{cf=null;const d=$('#modal');if(d)d.innerHTML=''},ok1=()=>{const f=cf;ok0();if(f)f()};
 const askDelGoal=id=>ask('確定刪除這個目標？',()=>delGoal(id));
 const editLog=(i,w)=>{view.le=i;view.lw=w;render()};
@@ -522,6 +522,70 @@ function rel(m,txt){const t=m.tests[m.tests.length-1],hs=[];
       MOVES.forEach(([n,k,two])=>{if(mk.includes(k))(two?[k+'L',k+'R']:[k]).forEach(x=>{const v=t.s[x];if(v!=null&&v<=1)f.push(n+(two?(x.endsWith('L')?'左':'右'):'')+v+'分')})})}
     hs.push(nm+'：'+(f.length?f.join('、'):t?'最新評估沒有明顯異常':'尚無評估'))});
   return hs.join('；')}
+/* ===== 手機行事曆：捷徑拷貝行程 → 貼上匯入，只存在這台裝置 ===== */
+const PCN='教練行事曆';let pcal=null,plink={},hcD=null,hcM=null,pcMsg='';
+async function loadPcal(){try{pcal=(await metaGet('phoneCal'))||null;plink=(await metaGet('phoneLinks'))||{}}catch(e){pcal=null;plink={}}}
+function pcTime(s){
+  const g=String(s).match(/(\d{4})\D{1,3}(\d{1,2})\D{1,3}(\d{1,2})(?!\d)(.*)$/);if(!g)return null;
+  const mo=+g[2],da=+g[3],p=n=>String(n).padStart(2,'0');if(mo<1||mo>12||da<1||da>new Date(+g[1],mo,0).getDate())return null;
+  const d=g[1]+'-'+p(mo)+'-'+p(da),r=g[4],t=r.match(/(\d{1,2}):(\d{2})/);if(!t)return {d,t:''};
+  let h=+t[1];if(h>23||+t[2]>59)return null;
+  if(/下午|晚上|中午|傍晚|pm|p\.m/i.test(r)){if(h<12&&!(/中午/.test(r)&&h>=10))h+=12}else if(/上午|早上|凌晨|清晨|am|a\.m/i.test(r)&&h==12)h=0;
+  return {d,t:p(h)+':'+t[2]}}
+function pcParse(txt){
+  const ev=[],seen=new Set();let bad=0;
+  String(txt||'').split(/\r?\n/).forEach(l=>{l=l.trim();if(!l)return;const a=l.split(/[|｜]/),s=a.length>2?pcTime(a[0]):null,e=s&&pcTime(a[1]),t=a.slice(2).join('|').trim();
+    if(!s||!t){bad++;return}
+    const all=!s.t||(s.t=='00:00'&&e&&(e.d>s.d||e.t=='23:59')),o={d:s.d,s:all?'':s.t,e:all||!e||e.d!=s.d?'':e.t,t},k=JSON.stringify(o);
+    if(!seen.has(k)){seen.add(k);ev.push(o)}});
+  return {ev,bad}}
+const pcKey=o=>o.d+' '+(o.s||'00:00');
+const pcSort=l=>l.sort((a,b)=>pcKey(a)<pcKey(b)?-1:pcKey(a)>pcKey(b)?1:0);
+/* 現在以後的行程整批換新（手機刪掉的會跟著消失），已經過去的保留 90 天 */
+function pcMerge(old,ev,now){
+  const cut=ev.reduce((c,o)=>pcKey(o)<c?pcKey(o):c,now),lim=addDays(now.slice(0,10),-90);
+  return pcSort(old.filter(o=>pcKey(o)<cut&&o.d>=lim).concat(ev))}
+async function pcImport(txt){
+  const {ev,bad}=pcParse(txt);if(!ev.length)return false;
+  const n=new Date(),now=today()+' '+String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0'),nx={ts:Date.now(),ev:pcMerge(pcal?pcal.ev:[],ev,now)};
+  try{await metaSet('phoneCal',nx);pcal=nx;pcMsg='已更新 '+ev.length+' 筆行程'+(bad?'，另有 '+bad+' 行看不懂已略過':'')+'。'}catch(e){pcMsg='儲存失敗，行事曆沒有更新。'}
+  return true}
+async function pcPaste(){
+  let t='';try{t=await navigator.clipboard.readText()}catch(e){pcManual('');return}
+  if(await pcImport(t))render();else pcManual('剪貼簿裡沒有行程，請先執行捷徑「'+PCN+'」。也可以在下面手動貼上。')}
+const pcManual=msg=>mod(`<div class="mb" onclick="closeImp()"><div class="mc" onclick="event.stopPropagation()"><h2>貼上行事曆</h2><div class="mut">${esc(msg)||'請長按下面的框，選「貼上」。'}</div><textarea id="pct" rows="6" style="margin-top:8px" placeholder="開始|結束|標題，一行一筆"></textarea><div id="pcerr" class="warn"></div><div class="row"><button onclick="closeImp()">取消</button><button class="pri" onclick="pcManualOk()">匯入</button></div></div></div>`);
+async function pcManualOk(){if(await pcImport(V('pct'))){closeImp();render()}else $('#pcerr').textContent='看不到可匯入的行程，請確認是捷徑拷貝的內容。'}
+const pcHelp=()=>mod(`<div class="mb" onclick="closeImp()"><div class="mc" onclick="event.stopPropagation()"><h2>捷徑設定（只做一次）</h2><div style="font-size:14px">在「捷徑」App 新增捷徑，名稱取「<b>${PCN}</b>」，依序加入：<ol style="padding-left:20px;margin:8px 0"><li><b>尋找行事曆行程</b>：加入過濾條件「開始日期」在接下來 60 天內；可再加「行事曆」是你放課程的那一個。限制筆數要關掉。</li><li><b>重複每個項目</b>：對象是上一步的行程。</li><li>在重複裡面放<b>文字</b>，內容是：<br>重複項目的開始日期<b>|</b>重複項目的結束日期<b>|</b>重複項目的標題</li><li>在重複結束後放<b>結合文字</b>：對象是「重複結果」，用換行分隔。</li><li><b>拷貝到剪貼板</b>：對象是「結合的文字」。</li></ol><div class="mut">日期要包含年份和時間。動作名稱會因 iOS 版本略有不同。行程只存在這台裝置，不會上傳；匯出的備份檔也不含行事曆。</div></div><button class="pri" style="margin-top:12px" onclick="closeImp()">知道了</button></div></div>`);
+/* 從標題找會員；同名或分不出來時不猜，讓教練自己選 */
+function pcWho(t){
+  const L=(plink[t]||[]).map(id=>members.find(m=>m.id==id)).filter(Boolean);if(L.length)return L;
+  const by={};members.forEach(m=>{const n=(m.name||'').trim();if(n.length>1)(by[n]=by[n]||[]).push(m)});
+  const out=[],re=n=>new RegExp((/^[\x00-\x7f]/.test(n)?'(^|[^A-Za-z0-9])':'')+n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+(/[\x00-\x7f]$/.test(n)?'(?![A-Za-z0-9])':''),'gi'),ns=Object.keys(by).sort((a,b)=>b.length-a.length);let s=t;
+  ns.forEach(n=>{const r=re(n);if(r.test(s)){s=s.replace(re(n),'\n');if(by[n].length==1)out.push(by[n][0])}});
+  const mk={};ns.forEach(n=>{const k=n.slice(0,-1);(mk[k]=mk[k]||[]).push(...by[n])});
+  Object.keys(mk).sort((a,b)=>b.length-a.length).forEach(k=>['○','〇','◯'].forEach(o=>{if(s.includes(k+o)){s=s.split(k+o).join('\n');if(mk[k].length==1&&!out.includes(mk[k][0]))out.push(mk[k][0])}}));
+  return out}
+let pcT='';
+function pcPick(i){pcT=pcal.ev[i].t;
+  mod(`<div class="mb" onclick="closeImp()"><div class="mc" onclick="event.stopPropagation()"><h2>這是哪位會員？</h2><div class="mut">「${esc(pcT)}」，選一次之後，同樣標題的行程都會自動連結。</div><input id="pcq" placeholder="搜尋會員" autocomplete="off" oninput="pcDraw(this.value)" style="margin-top:8px"><div id="pcl" style="overflow:auto;max-height:42vh;margin-top:8px"></div>${plink[pcT]?'<button style="width:100%;margin-top:8px" onclick="pcSet(null)">取消手動連結</button>':''}<div class="row"><button onclick="closeImp()">關閉</button><button onclick="closeImp();openAdd()">＋ 新增會員</button></div></div></div>`);pcDraw('')}
+function pcDraw(q){q=(q||'').trim();const l=members.filter(m=>!q||(m.name||'').includes(q));
+  $('#pcl').innerHTML=l.map(m=>`<button class="pi" onclick="pcSet('${m.id}')">${esc(m.name)}${m.goal?` <span class="mut">${esc(m.goal)}</span>`:''}</button>`).join('')||'<div class="mut">沒有符合的會員</div>'}
+async function pcSet(id){const n=Object.assign({},plink);if(id)n[pcT]=[id];else delete n[pcT];
+  try{await metaSet('phoneLinks',n);plink=n}catch(e){pcMsg='儲存失敗，連結沒有記住。'}closeImp();render()}
+const hcSel=d=>{hcD=d;render()},hcNav=n=>{const [y,m]=(hcM||(hcD||today()).slice(0,7)).split('-').map(Number),x=new Date(y,m-1+n,1);hcM=ymd(x).slice(0,7);render()},hcToday=()=>{hcD=hcM=null;render()};
+function phoneCalHTML(){
+  const td=today(),d=hcD||td,cm=hcM||d.slice(0,7),[Y,M]=cm.split('-').map(Number),W=['日','一','二','三','四','五','六'],ct={};(pcal?pcal.ev:[]).forEach(o=>ct[o.d]=(ct[o.d]||0)+1);
+  const bt=`<div class="row"><a href="shortcuts://run-shortcut?name=${encodeURIComponent(PCN)}" style="text-decoration:none"><button style="width:100%" tabindex="-1">① 執行捷徑</button></a><button class="pri" onclick="pcPaste()">② 貼上更新</button></div><div class="split"><span class="mut">${pcal?'上次更新：'+fmtT(pcal.ts):'還沒有匯入過行程'}</span><span class="mut" style="cursor:pointer;text-decoration:underline;white-space:nowrap" onclick="pcHelp()">設定方法</span></div>${pcMsg?`<div class="mut">${esc(pcMsg)}</div>`:''}`;
+  if(!pcal)return `<div class="card"><h2>手機行事曆</h2><div class="mut">把手機行事曆的課匯進來，點日期就能看到那天有誰來上課。第一次請先看「設定方法」。</div>${bt}</div>`;
+  let c='<div></div>'.repeat(new Date(Y,M-1,1).getDay());
+  for(let k=1;k<=new Date(Y,M,0).getDate();k++){const x=cm+'-'+String(k).padStart(2,'0'),on=x==d;
+    c+=`<button onclick="hcSel('${x}')" style="padding:4px 0;min-height:48px;line-height:1.3;${on?'background:var(--pb1);color:#fff;border-color:var(--pb1)':x==td?'border-color:var(--ac)':''}">${k}<div style="font-size:11px;height:14px;color:${on?'#fff':'var(--ac2)'}">${ct[x]?ct[x]+' 筆':''}</div></button>`}
+  const L=pcal.ev.map((o,i)=>[o,i]).filter(x=>x[0].d==d);
+  return `<div class="card"><h2>手機行事曆</h2><div class="split" style="align-items:center"><button aria-label="上個月" onclick="hcNav(-1)">‹</button><b>${Y}年${M}月</b><button aria-label="下個月" onclick="hcNav(1)">›</button></div><div class="mut" style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px;text-align:center">${W.map(x=>`<div>${x}</div>`).join('')}</div><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:4px 0 12px">${c}</div>`+
+   `<div class="split"><b>${esc(d.slice(5))}（週${W[new Date(d+'T00:00').getDay()]}）${L.length?L.length+' 筆':''}</b>${d!=td||cm!=td.slice(0,7)?'<span class="x" style="font-size:13px" onclick="hcToday()">回到今天</span>':''}</div>`+
+   (L.length?L.map(([o,i])=>{const w=pcWho(o.t);
+     return `<div style="padding:8px 0;border-bottom:1px solid var(--bd)"><div class="split"><span><span class="tm" style="font-weight:700">${o.s?esc(o.s)+(o.e?'–'+esc(o.e):''):'整天'}</span>${esc(o.t)}</span><span class="mut" style="cursor:pointer;text-decoration:underline;white-space:nowrap;padding:6px 0 6px 8px" onclick="pcPick(${i})">${w.length?'改連結':'連結會員'}</span></div>`+
+      w.map(m=>{const n=((m.plan||{})[d]||[]).length,g=m.logs.filter(l=>l.d==d).length;return `<button style="width:100%;text-align:left;margin-top:6px;display:flex;justify-content:space-between;align-items:center;gap:8px" onclick="openDay('${m.id}','${d}')"><span style="color:var(--ac)">${esc(m.name)}</span><span class="mut">${g?'已記錄 '+g+' 個動作':n?'已排 '+n+' 個動作':'尚未排課'} ›</span></button>`}).join('')+`</div>`}).join(''):'<div class="mut" style="margin:8px 0">這天沒有行程</div>')+bt+`</div>`}
 function homeHTML(){
   const td=today(),W=['日','一','二','三','四','五','六'],wd=new Date(td+'T00:00').getDay(),ws=addDays(td,-wd),we=addDays(td,6-wd),ym=td.slice(0,7);
   let wk=0,mo=0;members.forEach(m=>{const a=new Set(),b=new Set(m.logs.filter(l=>l.d.startsWith(ym)).map(l=>l.d));m.logs.forEach(l=>{if(l.d>=ws&&l.d<=we)a.add(l.d)});Object.keys(m.plan||{}).forEach(d=>{if(d>=ws&&d<=we)a.add(d)});wk+=a.size;mo+=b.size});
@@ -547,7 +611,7 @@ function homeHTML(){
     if(m.tests.length&&(!m.sex||!m.age))ot.push([m,'尚未填性別年齡，無法同齡比較',`go('m','${m.id}')`,'']);});
   const at=[...nt,...an,...ot];
   const st=(n,t)=>`<div class="card" style="margin:8px 0;text-align:center"><div class="big"><b>${n}</b></div><div class="mut">${t}</div></div>`,row=(m,c,f,t)=>`<div style="margin:8px 0;cursor:pointer" onclick="${f}"><b>${t?`<span class="tm">${esc(t)}</span>`:''}${esc(m.name)}</b> <span class="mut">${c}</span></div>`;
-  return topNav('home')+`<h1>首頁</h1><div class="mut">${td}（週${W[wd]}）${notice?'｜'+esc(notice):''}</div><div class="row">${st(members.length,'會員')}${st(wk,'本週課程')}${st(mo,'本月已上課')}</div>`+
+  return topNav('home')+`<h1>首頁</h1><div class="mut">${td}（週${W[wd]}）${notice?'｜'+esc(notice):''}</div><div class="row">${st(members.length,'會員')}${st(wk,'本週課程')}${st(mo,'本月已上課')}</div>`+phoneCalHTML()+
    `<div class="card"><h2>今日課程</h2>`+(tdy.length?tdy.map(([m,p,l,t])=>row(m,p.length?'預排 '+p.length+' 個：'+p.slice(0,3).map(x=>esc(x.ex)).join('、')+(p.length>3?'…':''):l.length?'已記錄 '+l.length+' 個動作':'尚未預排動作',`openTrain('${m.id}','${td}')`,t&&t.s)).join(''):(doneN?'<div class="mut">今天的課程都已經結束了。</div>':'<div class="mut">今天沒有安排。到會員的「課表」預排課程。</div>'))+`</div>`+
    `<div class="card"><h2>未來 7 天</h2>`+(up.length?up.map(([d,m])=>row(m,esc(d.slice(5))+'（週'+W[new Date(d+'T00:00').getDay()]+'）'+m.plan[d].length+' 個動作',`openDay('${m.id}','${d}')`)).join(''):'<div class="mut">未來 7 天還沒有預排課程</div>')+`</div>`+
    `<div class="card"><h2>需要關注</h2>`+(at.length?at.slice(0,10).map(ar).join('')+(at.length>10?`<div class="mut">還有 ${at.length-10} 項未顯示</div>`:''):'<div class="mut">目前沒有需要特別關注的項目 '+pxi('thumb',2,'color:var(--mut)')+'</div>')+`</div>`+
