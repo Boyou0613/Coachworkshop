@@ -375,7 +375,7 @@ function hints(m,d){
   if(so.length)h.push('近 7 天有痠痛：'+[...new Set(so.map(l=>l.sore+' '+l.pain+'/10'))].join('、')+'，排課可考慮減量或避開相關動作');
   return h}
 const calSel=d=>{view.sd=d;view.rg=0;view.pe=null;view.mv=false;view.msg='';render()};
-const calNav=n=>{const [y,mo]=(view.cm||today().slice(0,7)).split('-').map(Number),x=new Date(y,mo-1+n,1);view.cm=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0');render()};
+const calNav=n=>{const [y,mo]=(view.cm||today().slice(0,7)).split('-').map(Number),x=new Date(y,mo-1+n,1);view.cm=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0');view.sd=null;view.rg=0;view.pe=null;view.mv=false;view.msg='';render()};
 /* 上課時間來自手機行事曆；舊版手動填的時間只在還沒匯入、或查過去日期時備用 */
 const evOf=(m,d)=>(pcal?pcal.ev:[]).filter(o=>o.d==d&&o.s&&pcWho(o.t).includes(m));
 function timesOf(m,d){const l=evOf(m,d);if(l.length)return l;const t=(m.times||{})[d];return t&&t.s&&(!pcal||d<today())?[t]:[]}
@@ -469,13 +469,13 @@ function calHTML(m){
     cells+=`<button onclick="calSel('${ds}')" style="padding:4px 0;min-height:52px;line-height:1.3;${on?'background:var(--pb1);color:#fff;border-color:var(--pb1)':ds==today()?'border-color:var(--ac)':''}">${k}<div style="font-size:11px;height:14px">${ld.has(ds)?`<span style="color:${on?'#fff':'var(--ac)'}">●</span>`:''}${(pl[ds]||[]).length?`<span style="color:${on?'#fff':'var(--ac2)'}">◆</span>`:''}</div></button>`}
   const logs=m.logs.filter(l=>l.d==d),plan=pl[d]||[],hs=hints(m,d),W=['日','一','二','三','四','五','六'];
   return `<div class="card"><div class="split"><button onclick="calNav(-1)">‹</button><b>${Y}年${M}月</b><button onclick="calNav(1)">›</button></div><div class="mut" style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px;text-align:center">${W.map(x=>`<div>${x}</div>`).join('')}</div><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:4px">${cells}</div><div class="mut" style="margin-top:8px">● 已記錄　<span style="color:var(--ac2)">◆</span> 已預排　<span class="x" onclick="view.cm=null;calSel('${today()}')">回到今天</span>　<span class="x" onclick="clearMonth()" style="font-size:13px">清除本月預排</span></div></div>`+
-   `<div class="card"><h2>${esc(d)}（週${W[new Date(d+'T00:00').getDay()]}）</h2>`+timeRow(m,d)+
+   (!d.startsWith(cm)?`<div class="card mut">點日期看當天的課表${view.msg?'<div style="margin-top:6px">'+esc(view.msg)+'</div>':''}</div>`:`<div class="card"><h2>${esc(d)}（週${W[new Date(d+'T00:00').getDay()]}）</h2>`+timeRow(m,d)+
    (logs.length?`<div class="mut">已記錄</div>`+logs.map(l=>`<div>${esc(l.ex)} ${l.kg!=null?esc(l.kg)+'kg×'+esc(l.sets)+'×'+esc(l.reps):''}${l.sore?` <span class="warn">${esc(l.sore)} ${esc(l.pain)}/10</span>`:''}</div>`).join(''):'')+
    `<div class="mut" style="margin-top:6px">預排課表</div>`+planList(plan)+
    (hs.length?`<div style="margin-top:8px;font-size:14px">${hs.map(x=>`<div class="${x.startsWith('⚠')?'warn':'mut'}">${esc(x)}</div>`).join('')}</div>`:'')+(view.msg?`<div class="mut" style="margin-top:6px">${esc(view.msg)}</div>`:'')+
    `<div class="row"><button class="pri" onclick="genPlan()">${view.rg?'已有課表，再按一次覆蓋':'自動編排這天'}</button><button onclick="askPlanAI()">AI 檢視課表</button></div>${plan.length?'<div class="row"><button onclick="toTrain()">到訓練頁記錄這天</button><button onclick="mvOpen()">調課</button><button class="warn" onclick="clearDay()">全部刪除（'+plan.length+'項）</button></div>':''}${view.mv&&plan.length?mvPanel(plan,d):''}</div>`+
    `<div class="card"><h2>新增動作到這天</h2><input id="px" readonly onclick="pickEx('px')" placeholder="點此選擇動作（也可自訂）" style="cursor:pointer"><div class="row"><input id="pkg" type="number" step="any" placeholder="公斤"><input id="pse" type="number" placeholder="組" value="3"><input id="pre" placeholder="次數（8或30秒）"></div><input id="pno" placeholder="備註"><button onclick="addPlan()" style="width:100%;margin-top:8px">加入這天</button></div>`+
-   `<div class="card"><button class="pri" onclick="copyPlanAI()">全部複製</button><div id="aipm" class="mut" style="margin:6px 0 8px"></div><pre id="aip">${esc(aiPlan)||'<span class="mut">按「AI 檢視課表」，會依這位會員的資料與前後兩週課表給建議</span>'}</pre></div>`;
+   `<div class="card"><button class="pri" onclick="copyPlanAI()">全部複製</button><div id="aipm" class="mut" style="margin:6px 0 8px"></div><pre id="aip">${esc(aiPlan)||'<span class="mut">按「AI 檢視課表」，會依這位會員的資料與前後兩週課表給建議</span>'}</pre></div>`);
 }
 async function askPlanAI(){
   const m=cur(),d=sd(),o=$('#aip');
