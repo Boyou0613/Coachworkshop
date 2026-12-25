@@ -132,6 +132,12 @@ details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 @media(prefers-reduced-motion:reduce){#ptr{transition:none}}
 
 .rp{margin-top:16px}
+.phb{width:100%;min-height:44px;margin-top:6px;padding:6px 4px;font-size:15px;color:var(--ac)}
+.phw{position:relative;margin:12px 0;border-radius:16px;overflow:hidden;background:#000;line-height:0}
+.phw canvas{width:100%;touch-action:none;display:block}
+.pha{font-size:40px;font-weight:800;line-height:1.1;text-align:center;margin:4px 0}
+.qol{margin:8px 0 0;padding-left:22px;line-height:1.75}.qba{display:flex;justify-content:center;align-items:center;gap:18px;margin:16px 0 6px;font-size:36px;font-weight:900}.qba small{display:block;font-size:14px;font-weight:500;color:var(--mut);text-align:center}.qba i{font-style:normal;color:var(--mut)}
+.mc ol.phl{margin:0;padding-left:22px;line-height:1.75}
 </style>
 </head>
 <body>
@@ -145,10 +151,45 @@ const num=v=>{const n=parseFloat(v);return isNaN(n)?null:n};
 const cl=v=>Math.max(0,Math.min(100,v)),avg=a=>{a=a.filter(x=>x!=null);return a.length?a.reduce((s,x)=>s+x,0)/a.length:null};
 const MOVES=[['過頭深蹲','sq'],['髖鉸鏈','hh'],['弓箭步','lu',1],['單腳站立','bal',1]],TESTS=MOVES;
 const POST=[['頭頸','head',['正常','頭前引']],['肩','sho',['正常','圓肩','高低肩']],['脊椎','spine',['正常','胸椎過度後凸','腰椎過度前凸','側彎','平背']],['骨盆','pel',['正常','前傾','後傾','左右不對稱']],['膝','knee',['正常','膝內夾（X型）','O型腿','膝過度伸直']],['足','foot',['正常','扁平足','高弓足','足外翻／內旋']]];
-const ROM=[['肩屈曲','shf',180],['肩外旋','ser',90],['肩內旋','sir',70],['髖屈曲','hf',120],['髖伸展','he',30],['髖內旋','hir',45],['直腿抬高','slr',80],['踝背屈','adf',20],['胸椎旋轉','tr',45]];
-const ROMC=['var(--ok)','var(--ac2)','var(--warn)'],rs=(v,ref)=>{const r=v/ref;return r>=.9?0:r>=.75?1:2};
+const ROM=[['肩屈曲','shf',180],['肩外旋','ser',90],['肩內旋','sir',70],['髖屈曲','hf',120],['髖伸展','he',30],['髖內旋','hir',45],['直腿抬高','slr',80],['踝背屈（不踩地）','adf',20],['踝背屈（推牆）','adw',40],['胸椎旋轉','tr',45]];
+/* ===== 受限標準：有研究平均值與標準差的項目用「低於平均 1 個、2 個標準差」；其餘暫用參考值的 90%、75% =====
+   shf 肩屈曲（主動、站姿）：Gill 等 2020，2404 人，doi 10.1186/s12891-020-03665-9
+   hir 髖內旋（坐姿、被動）：Han 等 2015，151 人，doi 10.1589/jpts.27.441
+   adw 踝背屈（推牆、彎膝）：35 度為踩地測常用界線，doi 10.1371/journal.pone.0247885；切點取整數 */
+const cutOf=(k,m)=>{const a=m&&m.age,w=m&&m.sex=='女';return k=='shf'?(a>=65?[125,105]:a>=45?[140,125]:[150,135]):k=='hir'?(w?[38,29]:[34,26]):k=='adw'?[35,30]:null};
+const rs=(v,ref,k,m)=>{const c=cutOf(k,m);if(c)return v>=c[0]?0:v>=c[1]?1:2;const r=v/ref;return r>=.9?0:r>=.75?1:2};
+const nrm=(k,ref,m)=>{const c=cutOf(k,m);return c?'正常 '+c[0]+'° 以上':'參考 '+ref+'°'};
+/* ===== 快速檢測：肩屈曲、髖內旋，挑最緊的一項矯正後重測。存在 m.quick，不動原本的評估 ===== */
+const QK=[['shf','肩屈曲'],['hir','髖內旋']],QS=['正常','偏緊','明顯受限'],qN=c=>(c.endsWith('L')?'左':'右')+QK.find(x=>x[0]==c.slice(0,-1))[1];
+const QH={shf:['背靠牆站，下背和手背盡量貼牆','手臂沿著牆往上滑到底，停 2 秒，吐氣','慢慢放下，做 10 下，不要拱腰'],hir:['坐在地上，兩膝彎 90 度，腳打開比髖寬','兩膝一起慢慢往一邊倒，停 2 秒，再換邊','每邊 8 下，屁股盡量不要離地']};
+const qRef=(k,m)=>romFor(m).find(x=>x[1]==k)[2],qSt=(c,v,m)=>rs(v,0,c.slice(0,-1),m);
+const qNew=()=>{view.as=2;view.q={a:{},b:null,pick:null};render();scrollTo(0,0)};
+// 最緊的一項：跟各自的正常界線比，差最多的
+const qAuto=(q,m)=>Object.keys(q.a).sort((x,y)=>q.a[x]/cutOf(x.slice(0,-1),m)[0]-q.a[y]/cutOf(y.slice(0,-1),m)[0])[0];
+const qPick=(q,m)=>q.pick&&q.a[q.pick]!=null?q.pick:qAuto(q,m);
+const qInp=(id,c,v,m,fn,big)=>{const k=c.slice(0,-1),r=qRef(k,m),i=v==null?-1:qSt(c,v,m);return `<div><input id="${id}" type="number" step="any" inputmode="decimal" aria-label="${qN(c)}" placeholder="${big?'角度':c.endsWith('L')?'左':'右'}" value="${v==null?'':v}" style="text-align:center${i<0?'':';border-width:2px;border-color:'+ROMC[i]}" oninput="rc(this,${r},'${k}',cur());${fn}"><button type="button" class="phb" onclick="phOpen('${k}','${c.slice(-1)}',${r},'${id}')" aria-label="${qN(c)}，拍照量角度">拍照量</button></div>`};
+function quickForm(m){const q=view.q||(view.q={a:{},b:null,pick:null});
+  return `<div class="qkf"><div class="split" style="align-items:center;margin-top:6px"><div><h2 style="font-size:22px;margin:0">快速檢測</h2><div class="mut">拍 4 張，挑最緊的一項矯正，再量一次</div></div><button onclick="leave(()=>{view.as=0;view.q=null;render();scrollTo(0,0)})">取消</button></div>${m.sex&&m.age?'':'<div class="al">還沒填性別或年齡，先用比較寬的標準判斷。</div>'}<div class="g2"><div><div class="card"><h2>先量</h2>${QK.map(([k,n])=>`<div style="display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;align-items:center;margin-top:12px"><b style="font-size:16px">${n}<span class="mut" style="display:block;font-weight:400">${nrm(k,0,m)}</span></b>${['L','R'].map(x=>qInp('qa_'+k+x,k+x,q.a[k+x],m,`qA('${k+x}',this)`)).join('')}</div>`).join('')}<div class="mut" style="margin-top:12px">測的時候會痛就停下來，這項先不要測。</div></div></div><div id="qn">${qNext(m)}</div></div><button class="pri" style="margin-top:14px;min-height:56px;border-radius:28px" onclick="qSave()">儲存這次檢測</button><div id="qe" class="warn" role="status"></div></div>`}
+function qNext(m){const q=view.q,c=qPick(q,m);if(!c)return '';const v=q.a[c],i=qSt(c,v,m),k=c.slice(0,-1),ks=Object.keys(q.a);
+  return `<div class="card"><h2>${i?'先處理':'最接近界線的是'}：${qN(c)}</h2><div><b style="font-size:26px;color:${ROMC[i]}">${v}°</b>　${QS[i]}</div>${i?'':'<div class="mut">量到的都在正常範圍，可以不用矯正，直接儲存。</div>'}${ks.length>1?`<div class="mut" style="margin-top:12px">想改做別項：</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">${ks.map(x=>`<button class="${x==c?'pri':''}" style="width:auto" aria-pressed="${x==c}" onclick="qSel('${x}')">${qN(x)}</button>`).join('')}</div>`:''}<div class="card" style="background:var(--bg);margin-bottom:0"><b>${esc(FIXM[k])}</b><ol class="qol">${QH[k].map(t=>`<li>${t}</li>`).join('')}</ol></div></div><div class="card"><h2>矯正後再量：${qN(c)}</h2>${qInp('qb',c,q.b,m,'qB(this)',1)}<div class="mut" style="margin-top:8px">拍的位置和距離跟第一次一樣，才比得出來。</div><div id="qr">${qRes(q.a[c],q.b)}</div></div>`}
+// 手機量髖內旋約要差 10 度才超過測量誤差（Miyachi 等 2022，doi 10.18999/nagjms.84.1.7）
+const qMsg=d=>d>=10?'超過一般的測量誤差，可以跟會員說角度有進步。':d>0?'這個差距可能只是測量誤差。問會員動起來有沒有比較順，比講數字更準。':'角度沒有變大。問會員感覺，或換另一項試試。';
+const qRes=(a,b)=>b==null||a==null?'':`<div class="qba"><span>${a}°<small>矯正前</small></span><i>→</i><span>${b}°<small>矯正後</small></span></div><div style="text-align:center"><b>${b-a>0?'多了 '+Math.round(b-a)+'°':b-a<0?'少了 '+Math.round(a-b)+'°':'沒有變化'}</b><div class="mut">${qMsg(b-a)}</div></div>`;
+function qA(c,e){const q=view.q,m=cur(),v=num(e.value),o=qPick(q,m);if(v==null)delete q.a[c];else q.a[c]=v;if(qPick(q,m)!=o)q.b=null;$('#qn').innerHTML=qNext(m)}
+function qB(e){view.q.b=num(e.value);$('#qr').innerHTML=qRes(view.q.a[qPick(view.q,cur())],view.q.b)}
+function qSel(c){view.q.pick=c;view.q.b=null;$('#qn').innerHTML=qNext(cur())}
+function qSave(){const q=view.q,m=cur();if(!Object.keys(q.a).length){$('#qe').textContent='至少量一個角度才能儲存。';return}
+  const r={d:today(),ts:Date.now(),a:q.a,pick:qPick(q,m)};if(q.b!=null)r.b=q.b;view.as=0;view.q=null;edit(view.id,m=>{(m.quick=m.quick||[]).push(r)});scrollTo(0,0)}
+const qDel=ts=>ask('確定刪除這筆快速檢測？',()=>edit(view.id,m=>{m.quick=(m.quick||[]).filter(x=>x.ts!=ts)}));
+function quickCard(m){const L=(m.quick||[]).slice().reverse();if(!L.length)return '';const n=view.qall?L.length:3;
+  return `<div class="card"><h2>快速檢測</h2>${L.slice(0,n).map(r=>`<div style="padding:10px 0;border-top:1px solid var(--bd)"><div class="split" style="align-items:center"><b>${esc(r.d)}</b><button class="txt warn" onclick="qDel(${Number(r.ts)})">刪除</button></div>${QK.map(([k,t])=>['L','R'].some(x=>r.a[k+x]!=null)?`<div>${t}　${['L','R'].map(x=>r.a[k+x]==null?'':`${x=='L'?'左':'右'} <b style="color:${ROMC[qSt(k+x,r.a[k+x],m)]}">${Number(r.a[k+x])}°</b>`).filter(Boolean).join('　')}</div>`:'').join('')}${r.b!=null?`<div class="mut">${qN(r.pick)}矯正後 ${Number(r.a[r.pick])}° → <b>${Number(r.b)}°</b></div>`:''}</div>`).join('')}${L.length>3?`<button style="width:100%;margin-top:8px" onclick="view.qall=!view.qall;render()">${view.qall?'只顯示最近 3 筆':'顯示全部 '+L.length+' 筆'}</button>`:''}</div>`}
+const qLast=m=>(m.quick||[])[(m.quick||[]).length-1];
+// 給課表建議用：最新評估，加上同一天或更新的快速檢測
+function qMix(m){const t=m.tests[m.tests.length-1],q=qLast(m);if(!q||(t&&t.d>q.d))return t;return t?{...t,rom:{...t.rom,...q.a}}:{d:q.d,s:{},post:{},rom:q.a}}
+const quickSum=m=>{const q=qLast(m);return q?`\n【快速檢測 ${q.d}】`+Object.keys(q.a).map(c=>`${qN(c)}${q.a[c]}°(${QS[qSt(c,q.a[c],m)]})`).join('、')+(q.b!=null?`；${qN(q.pick)}矯正後${q.b}°`:''):''};
+const ROMC=['var(--ok)','var(--ac2)','var(--warn)'];
 function mobS(t,m){const a=[];romFor(m).forEach(([n,k,ref])=>['L','R'].forEach(x=>{const v=t&&t.rom&&t.rom[k+x];if(v!=null)a.push(cl(v/ref*100))}));return avg(a)}
-function rc(el,ref){const v=num(el.value);el.style.borderColor=v==null?'':ROMC[rs(v,ref)];el.style.borderWidth=v==null?'':'2px'}
+function rc(el,ref,k,m){const v=num(el.value);el.style.borderColor=v==null?'':ROMC[rs(v,ref,k,m)];el.style.borderWidth=v==null?'':'2px'}
 const LIFTS=[['深蹲',1.5],['硬舉',2],['臥推',1],['肩推',.65],['垂直拉',1],['水平拉',.9]];
 const LG={深蹲:'squat',硬舉:'hinge',臥推:'hpush',肩推:'vpush',垂直拉:'vpull',水平拉:'hpull'},LEX=['臀橋','伏地挺身'];
 const grpOf=n=>LG[n]?LIB[LG[n]].filter(e=>!LEX.includes(e)):[n];
@@ -276,7 +317,7 @@ function addTest(){const s={},post={},rom={};
   MOVES.forEach(([n,k,two])=>(two?[k+'L',k+'R']:[k]).forEach(x=>{const v=V('t_'+x);s[x]=v===''?null:+v}));
   s.plank=num(V('t_plank'));s.push=num(V('t_push'));s.chair=num(V('t_chair'));s.cardio=num(V('t_cardio'));
   POST.forEach(([n,k])=>{const v=V('p_'+k);if(v)post[k]=v});
-  ROM.forEach(([n,k])=>['L','R'].forEach(x=>{const v=num(V('r_'+k+x));if(v!=null)rom[k+x]=v}));
+  ROM.forEach(([n,k])=>['L','R'].forEach(x=>{const e=$('#r_'+k+x),v=e?num(e.value):null;if(v!=null)rom[k+x]=v}));
   view.as=0;edit(view.id,m=>m.tests.push({d:today(),stage:V('stage'),s,post,rom,note:V('t_note').trim()}))}
 
 
@@ -289,9 +330,9 @@ const CH={M:[18,17.5,17,16.5,16],F:[17,16.5,16,15.5,14.5]};
 const CR={M:[[50,100],[78,85],[86,70],[94,58],[101,45],[109,32],[120,18],[135,5],[160,0]],F:[[52,100],[83,85],[94,70],[102,58],[110,45],[118,32],[130,18],[145,5],[170,0]]};
 const FF={深蹲:.8,硬舉:.82,臥推:.69,肩推:.7,垂直拉:.7,水平拉:.7};
 const ROMREF={hf:[133.8,130.4,130.8,127.2],he:[18.1,17.4,16.7,13.5],adf:[13.8,12.7,11.6,11.9]};
-function refOf(it,m){const [n,k,base]=it,a=m.age,sx=m.sex;if(!a||!sx)return base;const o=ROMREF[k];
+function refOf(it,m){const [n,k,base]=it,a=m.age,sx=m.sex;if(k=='adw')return base;if(k=='shf')return a>=65?147:a>=45?159:166;if(k=='hir')return sx=='女'?47:41;if(!a||!sx)return base;const o=ROMREF[k];
   if(o)return Math.round(o[(a<45?0:2)+(sx=='女'?0:1)]*(a>=70?.95:1));return Math.round((k=='shf'?172:base)*(a<45?1:a<70?.95:.88))}
-const romFor=m=>ROM.map(it=>[it[0],it[1],refOf(it,m)]);
+const romFor=m=>ROM.map(it=>[it[0],it[1],refOf(it,m)]),romShow=m=>romFor(m).filter(([n,k])=>k!='adf'||m.tests.some(t=>t.rom&&(t.rom.adfL!=null||t.rom.adfR!=null)));
 const e1=l=>l.kg&&l.reps?l.kg*(1+l.reps/30):null;
 function lp(m,n,upTo){const G=grpOf(n),b={};m.logs.filter(l=>G.includes(l.ex)&&(!upTo||l.d<=upTo)&&e1(l)).forEach(l=>{const v=Math.round(e1(l)*10)/10;if(!b[l.d]||v>b[l.d].v)b[l.d]={v,ex:l.ex}});
   return Object.keys(b).sort().map(d=>({d,v:b[d].v,ex:b[d].ex}))}
@@ -364,9 +405,9 @@ function cell(t,[n,k,two],fl=1){
 }
 const tsum=(t,T)=>(T[2]?[T[1]+'L',T[1]+'R']:[T[1]]).reduce((s,x)=>s+(t&&t.s[x]!=null?t.s[x]:0),0);
 
-function chips(t,k,ref,fl){
+function chips(t,k,ref,fl,m){
   if(!t||!t.rom)return '-';
-  const f=x=>{const v=t.rom[k+x];return v==null?'-':`<b style="color:${ROMC[rs(v,ref)]}">${v}°</b>`},l=t.rom[k+'L'],r=t.rom[k+'R'];
+  const f=x=>{const v=t.rom[k+x];return v==null?'-':`<b style="color:${ROMC[rs(v,ref,k,m)]}">${v}°</b>`},l=t.rom[k+'L'],r=t.rom[k+'R'];
   return `左${f('L')} 右${f('R')}${fl&&l!=null&&r!=null&&Math.abs(l-r)>=10?' ⚠':''}`;
 }
 function assessResults(m,fl){
@@ -376,27 +417,28 @@ function assessResults(m,fl){
   const pc=(t,k)=>{const v=t&&t.post&&t.post[k];return !v?'-':`<span style="color:${v=='正常'?'inherit':'var(--ac2)'}">${esc(v)}</span>`};
   let h=`<div class="card"><h2>姿勢</h2><table>${hd}`+POST.map(([n,k])=>`<tr><td>${n}</td>${c2(pc(a,k),pc(b,k))}</tr>`).join('')+`</table><div class="mut">橘色＝與正常不同的姿勢特徵</div></div>`;
   h+=`<!--s--><div class="card"><h2>動作和體能</h2><div class="mut">0–3分，≤1分標紅${fl?'，⚠＝左右差1分以上':''}</div><table>${hd}`+MOVES.map(t=>`<tr><td>${t[0]}</td>${c2(cell(a,t,fl),cell(b,t,fl))}</tr>`).join('')+[['平板支撐(秒)','plank'],['伏地挺身(次)','push'],['30秒椅子站立(次)','chair'],['登階後1分鐘心率(次/分)','cardio']].map(([n,k])=>`<tr><td>${n}</td>${c2(sv(a,k),sv(b,k))}</tr>`).join('')+`</table></div>`;
-  h+=`<!--s--><div class="card"><h2>活動度</h2><div class="mut"><b style="color:var(--ok)">■</b>正常（≥90%參考值）　<b style="color:var(--ac2)">■</b>輕度受限（75–90%）　<b style="color:var(--warn)">■</b>明顯受限（&lt;75%）${fl?'　⚠左右差≥10°':''}</div><table>${hd}`+romFor(m).map(([n,k,ref])=>`<tr><td>${n}<div class="mut">參考 ${ref}°</div></td>${c2(chips(a,k,ref,fl),chips(b,k,ref,fl))}</tr>`).join('')+`</table><div class="mut" style="margin-top:6px">${m.sex&&m.age?`參考值依${m.age}歲${esc(m.sex)}性調整（髖屈曲、髖伸展、踝背屈取自 CDC 關節活動度研究，其餘為常見 AAOS 標準依年齡估計）`:'未填性別年齡，使用常見 AAOS 標準'}。個人差異大，僅供篩檢參考。</div></div>`;
+  h+=`<!--s--><div class="card"><h2>活動度</h2><div class="mut"><b style="color:var(--ok)">■</b>正常　<b style="color:var(--ac2)">■</b>偏緊　<b style="color:var(--warn)">■</b>明顯受限${fl?'　⚠左右差≥10°':''}</div><table>${hd}`+romShow(m).map(([n,k,ref])=>`<tr><td>${n}<div class="mut">${nrm(k,ref,m)}</div></td>${c2(chips(a,k,ref,fl,m),chips(b,k,ref,fl,m))}</tr>`).join('')+`</table><div class="mut" style="margin-top:6px">${m.sex&&m.age?`參考值依${m.age}歲${esc(m.sex)}性調整（髖屈曲、髖伸展、不踩地踝背屈取自 CDC 關節活動度研究，肩屈曲取自澳洲 2404 人研究、髖內旋取自日本 151 人研究，用低於平均 1 個和 2 個標準差判斷；推牆踝背屈用 35° 和 30°；其餘各項暫用參考值的 90% 和 75%，參考值為常見 AAOS 標準依年齡估計）`:'未填性別年齡，使用常見 AAOS 標準'}。個人差異大，僅供篩檢參考。</div></div>`;
   const lt=b||a;if(fl&&lt.note)h+=`<!--s--><div class="card"><h2>備註</h2>${esc(lt.note)}</div>`;
   return h;
 }
 
-function assessSummary(m){
+const assessSummary=m=>assessSum0(m)+quickSum(m);
+function assessSum0(m){
   const t=m.tests[m.tests.length-1];if(!t)return '【評估】無';
   const po=POST.filter(([n,k])=>t.post&&t.post[k]&&t.post[k]!='正常').map(([n,k])=>n+':'+t.post[k]).join('、');
-  const rm=romFor(m).map(([n,k,ref])=>['L','R'].map(x=>{const v=t.rom&&t.rom[k+x];return v==null?null:`${n}${x=='L'?'左':'右'}${v}°(參考${ref}°,${['正常','輕度受限','明顯受限'][rs(v,ref)]})`}).filter(Boolean).join('、')).filter(Boolean).join('；');
+  const rm=romFor(m).map(([n,k,ref])=>['L','R'].map(x=>{const v=t.rom&&t.rom[k+x];return v==null?null:`${n}${x=='L'?'左':'右'}${v}°(${nrm(k,ref,m)},${['正常','偏緊','明顯受限'][rs(v,ref,k,m)]})`}).filter(Boolean).join('、')).filter(Boolean).join('；');
   return `【最新評估 ${t.d}】\n靜態姿勢異常：${po||'無或未測'}\n動作測試：`+MOVES.map(([n,k,two])=>n+(two?` 左${sv(t,k+'L')}/右${sv(t,k+'R')}`:sv(t,k))).join('；')+`；平板${sv(t,'plank')}秒；伏地挺身${sv(t,'push')}次；30秒椅子站立${sv(t,'chair')}次；登階後1分鐘心率${sv(t,'cardio')}次/分\n活動度：${rm||'未測'}${t.note?'\n備註：'+t.note:''}`;
 }
 const LIB={squat:['深蹲','前蹲舉','高腳杯深蹲','箱式深蹲'],hinge:['硬舉','羅馬尼亞硬舉','相撲硬舉','臀橋'],hpush:['臥推','啞鈴臥推','上斜啞鈴臥推','伏地挺身'],vpush:['肩推','啞鈴肩推','地雷管推舉'],vpull:['垂直拉','引體向上','反握下拉'],hpull:['水平拉','啞鈴划船','坐姿划船','胸靠划船'],uni:['後腳抬高蹲','弓箭步蹲','分腿蹲','登階','單腳羅馬尼亞硬舉','側弓箭步'],core:['平板支撐','死蟲','鳥狗式','側橋','農夫走路','反向捲腹']};
 const PNAME={squat:'深蹲類',hinge:'硬舉類',hpush:'水平推',vpush:'垂直推',vpull:'垂直拉',hpull:'水平拉',uni:'單邊',core:'核心'};
-const FIXM={hf:'髖關節活動度（髖屈曲）',he:'髖屈肌伸展（弓箭步伸展）',hir:'90/90 髖內旋活動度',slr:'腿後側動態伸展',adf:'踝背屈活動度（推牆）',shf:'胸椎伸展＋肩屈曲滑牆',ser:'肩外旋活動度（毛巾／彈力帶）',sir:'睡姿肩內旋伸展',tr:'胸椎旋轉（開書式）'};
+const FIXM={hf:'髖關節活動度（髖屈曲）',he:'髖屈肌伸展（弓箭步伸展）',hir:'90/90 髖內旋活動度',slr:'腿後側動態伸展',adf:'踝背屈活動度（推牆）',adw:'踝背屈活動度（推牆）',shf:'胸椎伸展＋肩屈曲滑牆',ser:'肩外旋活動度（毛巾／彈力帶）',sir:'睡姿肩內旋伸展',tr:'胸椎旋轉（開書式）'};
 const PAT={};Object.entries(LIB).forEach(([p,l])=>l.forEach(e=>PAT[e]=p));
 const dd=(a,b)=>Math.round((new Date(a)-new Date(b))/864e5),sd=()=>view.sd||today();
 const MAINP=['squat','hinge','hpush','vpush','vpull','hpull'];
 function sess(m,except){const o={};m.logs.forEach(l=>{(o[l.d]=o[l.d]||[]).push(l.ex)});Object.entries(m.plan||{}).forEach(([d,a])=>a.forEach(x=>(o[d]=o[d]||[]).push(x.ex)));if(except)delete o[except];return o}
 function fixes(m){
-  const t=m.tests[m.tests.length-1],o=[];if(!t)return o;
-  romFor(m).forEach(([n,k,ref])=>['L','R'].forEach(x=>{const v=t.rom&&t.rom[k+x];if(v!=null&&rs(v,ref)>0)o.push([rs(v,ref),k])}));
+  const t=qMix(m),o=[];if(!t)return o;
+  romFor(m).forEach(([n,k,ref])=>['L','R'].forEach(x=>{const v=t.rom&&t.rom[k+x];if(v!=null&&rs(v,ref,k,m)>0)o.push([rs(v,ref,k,m),k])}));
   o.sort((a,b)=>b[0]-a[0]);const r=[...new Set(o.map(x=>FIXM[x[1]]).filter(Boolean))],P=t.post||{};
   if(P.head&&P.head!='正常')r.push('下巴後收（頸深屈肌）');if(P.sho=='圓肩')r.push('彈力帶面拉＋外旋');if(P.pel=='前傾')r.push('死蟲（骨盆後傾控制）');
   if(P.knee&&P.knee.startsWith('膝內夾'))r.push('彈力帶側走（臀中肌）');if(P.foot=='扁平足')r.push('短足練習（足弓）');
@@ -456,7 +498,7 @@ function pickEx(id){pk=id;let d=$('#sheet');if(!d){d=document.createElement('div
 function drawPick(q){
   q=(q||'').trim();const m=cur(),seen=new Set(),rc=[];
   [...m.logs.map(l=>[l.d,l.ex]),...Object.entries(m.plan||{}).flatMap(([d,a])=>a.map(x=>[d,x.ex]))].sort((a,b)=>a[0]<b[0]?1:-1).forEach(([d,e])=>{if(!seen.has(e)&&rc.length<8){seen.add(e);rc.push(e)}});
-  const G=[['最近用過',rc],...Object.entries(LIB).map(([p,l])=>[PNAME[p],l]),['矯正／活動度',Object.values(FIXM)]];pkL=[];let h='';
+  const G=[['最近用過',rc],...Object.entries(LIB).map(([p,l])=>[PNAME[p],l]),['矯正／活動度',[...new Set(Object.values(FIXM))]]];pkL=[];let h='';
   if(q&&!G.some(g=>g[1].includes(q)))h+=`<button class="pri pi" onclick="setEx(-1)">＋使用自訂動作「${esc(q)}」</button>`;
   G.forEach(([n,l])=>{const f=l.filter(e=>!q||e.includes(q));if(!f.length)return;h+=`<div class="mut" style="margin-top:8px">${n}</div>`+f.map(e=>{pkL.push(e);return `<button class="pi" onclick="setEx(${pkL.length-1})">${esc(e)}</button>`}).join('')});
   $('#pl').innerHTML=h||'<div class="mut">沒有符合的動作，可直接輸入自訂動作名稱</div>'}
@@ -588,10 +630,10 @@ function delLog(i){ask('確定刪除這筆訓練紀錄？',()=>{view.le=null;edi
 
 
 const NOTEKW=/痛|不舒服|不適|痠|酸|緊|卡|麻|拉傷|扭|受傷|怪怪|不順|代償|夾|刺|僵/;
-const REG=[['肩頸',/肩|頸|脖|斜方|上背|胸椎/,['shf','ser','sir','tr'],['sho','head','spine'],[]],['下背／髖',/腰|下背|薦|臀|髖|胯|鼠蹊/,['hf','he','hir','slr'],['pel','spine'],['hh']],['膝',/膝|大腿|股四|髕/,['adf','hf'],['knee','foot'],['sq','lu','bal']],['踝足',/踝|足|腳|小腿|跟/,['adf'],['foot','knee'],['bal','sq']],['手肘手腕',/肘|腕|手|前臂/,['shf','ser','sir'],['sho'],[]]];
+const REG=[['肩頸',/肩|頸|脖|斜方|上背|胸椎/,['shf','ser','sir','tr'],['sho','head','spine'],[]],['下背／髖',/腰|下背|薦|臀|髖|胯|鼠蹊/,['hf','he','hir','slr'],['pel','spine'],['hh']],['膝',/膝|大腿|股四|髕/,['adf','adw','hf'],['knee','foot'],['sq','lu','bal']],['踝足',/踝|足|腳|小腿|跟/,['adf','adw'],['foot','knee'],['bal','sq']],['手肘手腕',/肘|腕|手|前臂/,['shf','ser','sir'],['sho'],[]]];
 function rel(m,txt){const t=m.tests[m.tests.length-1],hs=[];
   REG.filter(r=>r[1].test(txt)).slice(0,2).forEach(([nm,re,rk,pk,mk])=>{const f=[];
-    if(t){romFor(m).forEach(([n,k,ref])=>{if(rk.includes(k))['L','R'].forEach(x=>{const v=t.rom&&t.rom[k+x];if(v!=null&&rs(v,ref)>0)f.push(n+(x=='L'?'左':'右')+v+'°')})});
+    if(t){romFor(m).forEach(([n,k,ref])=>{if(rk.includes(k))['L','R'].forEach(x=>{const v=t.rom&&t.rom[k+x];if(v!=null&&rs(v,ref,k,m)>0)f.push(n+(x=='L'?'左':'右')+v+'°')})});
       POST.forEach(([n,k])=>{const v=t.post&&t.post[k];if(pk.includes(k)&&v&&v!='正常')f.push(n+'：'+v)});
       MOVES.forEach(([n,k,two])=>{if(mk.includes(k))(two?[k+'L',k+'R']:[k]).forEach(x=>{const v=t.s[x];if(v!=null&&v<=1)f.push(n+(two?(x.endsWith('L')?'左':'右'):'')+v+'分')})})}
     hs.push(nm+'：'+(f.length?f.join('、'):t?'最新評估沒有明顯異常':'尚無評估'))});
@@ -815,6 +857,7 @@ const WD=['日','一','二','三','四','五','六'],wdOf=d=>WD[new Date(d+'T00:
 function dirty(){const m=cur();if(view.p!='m'||!m)return '';
   if(view.tab==4){const d=tdd(),n=((m.plan||{})[d]||[]).filter((x,i)=>!logOf(m,x)&&drOn(d,i,x)).length,f=['lk','ls','lr','lp','lz','ln','lm'].some(k=>{const e=$('#'+k);return e&&e.value.trim()});
     return n||f?'「'+m.name+'」還有'+(n?' '+n+' 個動作':'')+(n&&f?'和':'')+(f?'臨時加的動作':'')+'填了但沒按記錄，離開就不會保留。':''}
+  if(view.tab==2&&view.as==2)return view.q&&Object.keys(view.q.a).length?'快速檢測還沒儲存，離開就不會保留。':'';
   if(view.tab==2&&view.as)return [...document.querySelectorAll('.asf input,.asf select:not(#stage)')].some(e=>e.value)?'評估表填到一半還沒儲存，離開就不會保留。':'';
   return ''}
 const leave=(fn,yes='不保留，離開')=>{const t=dirty();t?ask(t,fn,yes):fn()};
@@ -863,7 +906,7 @@ function attList(N){const td=today(),nt=[],an=[],ot=[];
     if(t&&dd(td,t.d)>=0&&dd(td,t.d)<=30){const f=[];
       MOVES.forEach(([n,k,two])=>{(two?[k+'L',k+'R']:[k]).forEach(x=>{const v=t.s[x];if(v!=null&&v<=1)f.push(n+(two?(x.endsWith('L')?'左':'右'):'')+(v==0?'疼痛':v+'分'))});
         if(two){const a=t.s[k+'L'],b=t.s[k+'R'];if(a!=null&&b!=null&&Math.abs(a-b)>=1&&a>1&&b>1)f.push(n+'左右差')}});
-      romFor(m).forEach(([n,k,ref])=>['L','R'].forEach(x=>{const v=t.rom&&t.rom[k+x];if(v!=null&&rs(v,ref)==2)f.push(n+(x=='L'?'左':'右')+'明顯受限')}));
+      romFor(m).forEach(([n,k,ref])=>['L','R'].forEach(x=>{const v=t.rom&&t.rom[k+x];if(v!=null&&rs(v,ref,k,m)==2)f.push(n+(x=='L'?'左':'右')+'明顯受限')}));
       if(f.length)an.push({m,t:md(t.d)+' 評估：'+f.slice(0,4).join('、')+(f.length>4?'…等 '+f.length+' 項':''),g:'評估異常',c:'w',f:`goT('${m.id}',2)`})}
     const ld=m.logs.map(l=>l.d).sort().pop();if(ld&&dd(td,ld)>=14)ot.push({m,t:N.get(m.id)?'下次 '+md(N.get(m.id).d)+' 有課':'還沒看到下次的課',g:dd(td,ld)+' 天沒來',c:'a',f:`goT('${m.id}',3)`});
     const g=m.goals.find(g=>pct(g)>=.8&&pct(g)<1);if(g)ot.push({m,t:g.name+' 已完成 '+Math.round(pct(g)*100)+'%',g:'快達標了',f:`goT('${m.id}',0)`});
@@ -1054,12 +1097,12 @@ function logsHTML(m){
   const g={};m.logs.forEach((l,i)=>(g[l.d]=g[l.d]||[]).push([l,i]));const all=Object.keys(g).sort().reverse(),ks=all.slice(0,view.lall?9999:20);
   return ks.length?ks.map(d=>`<div class="card" style="padding-bottom:6px"><div class="split"><h2 style="margin:0">${d.slice(0,4)==today().slice(0,4)?'':d.slice(0,4)+' 年 '}${mdl(d)}，星期${wdOf(d)}</h2><span class="mut">${g[d].length} 個動作</span></div>`+g[d].map(([l,i])=>view.le===i&&view.lw=='r'?logEditHTML(m,i):`<div class="li"><span><b style="font-size:16px">${esc(l.ex)}</b><span class="mut">${esc(logTxt(l))}${l.note?'　'+esc(l.note):''}</span>${l.sore?`<span class="mut warn">${esc(l.sore)}${l.pain!=null?' '+esc(l.pain)+'/10':''}</span>`:''}</span><button class="txt" style="flex:none" onclick="editLog(${i},'r')">修改</button></div>`).join('')+`</div>`).join('')+(all.length>20?`<button style="width:100%" onclick="view.lall=!view.lall;render()">${view.lall?'只看最近 20 天':'看更早的紀錄，共 '+all.length+' 天'}</button>`:''):'<div class="card">還沒有上課紀錄。</div>'}
 /* ===== 評估 ===== */
-function assessHTML(m){if(view.as)return assessForm(m);
-  const t=m.tests[m.tests.length-1],btn=`<button class="pri" style="min-height:54px;border-radius:27px;margin:12px 0" onclick="view.as=1;render();scrollTo(0,0)">新增評估</button>`;
-  if(!t)return `<div class="card"><h2>還沒有評估</h2><div>做第一次評估，之後複測就能看到前後差別。</div>${btn}</div>`;
-  const w=[];romFor(m).forEach(([n,k,ref])=>['L','R'].forEach(x=>{const v=t.rom&&t.rom[k+x];if(v!=null&&rs(v,ref)>0)w.push([rs(v,ref),(x=='L'?'左':'右')+n+' '+v+'°，參考 '+ref+'°'])}));MOVES.forEach(([n,k,two])=>(two?[k+'L',k+'R']:[k]).forEach(x=>{const v=t.s[x];if(v!=null&&v<=1)w.push([2,n+(two?(x.endsWith('L')?'左':'右'):'')+(v==0?' 會痛':' '+v+' 分')])}));w.sort((a,b)=>b[0]-a[0]);
+function assessHTML(m){if(view.as==2)return quickForm(m);if(view.as)return assessForm(m);
+  const t=m.tests[m.tests.length-1],btn=`<button class="pri" style="min-height:54px;border-radius:27px;margin:12px 0 0" onclick="qNew()">快速檢測</button><button style="width:100%;min-height:50px;margin:10px 0 12px" onclick="view.as=1;render();scrollTo(0,0)">新增完整評估</button>`;
+  if(!t)return `<div class="card"><h2>還沒有完整評估</h2><div>時間不多就做快速檢測，只量肩膀和髖關節。</div>${btn}</div>${quickCard(m)}`;
+  const w=[];romFor(m).forEach(([n,k,ref])=>['L','R'].forEach(x=>{const v=t.rom&&t.rom[k+x];if(v!=null&&rs(v,ref,k,m)>0)w.push([rs(v,ref,k,m),(x=='L'?'左':'右')+n+' '+v+'°，'+nrm(k,ref,m)])}));MOVES.forEach(([n,k,two])=>(two?[k+'L',k+'R']:[k]).forEach(x=>{const v=t.s[x];if(v!=null&&v<=1)w.push([2,n+(two?(x.endsWith('L')?'左':'右'):'')+(v==0?' 會痛':' '+v+' 分')])}));w.sort((a,b)=>b[0]-a[0]);
   const fx=fixes(m).slice(0,3),am=w.length?`<div class="am"><b>要留意</b>${w.slice(0,3).map(x=>`<div>${esc(x[1])}</div>`).join('')}${fx.length?`<div style="margin-top:6px">可以安排：${fx.map(esc).join('、')}</div>`:''}</div>`:'',A=assessResults(m,1).split('<!--s-->');
-  return `<div class="g2"><div>${am}<div class="narrow">${btn}</div>${A[1]}${A[0]}</div><div><div class="wide">${btn}</div>${radarCard(m)}${A[2]}${A[3]||''}</div></div>`}
+  return `<div class="g2"><div>${am}<div class="narrow">${btn}</div>${quickCard(m)}${A[1]}${A[0]}</div><div><div class="wide">${btn}</div>${radarCard(m)}${A[2]}${A[3]||''}</div></div>`}
 const asTab=k=>{const e=$('.asf');e.dataset.on=k;e.querySelectorAll('.seg button').forEach((b,i)=>b.classList.toggle('on',i==k));scrollTo(0,0)};
 function assessForm(m){
   const sel=(id,o,ph,lb)=>`<select id="${id}" aria-label="${lb}"><option value="">${ph}</option>${o.map(x=>`<option>${x}</option>`).join('')}</select>`,
@@ -1067,9 +1110,84 @@ function assessForm(m){
   return `<div class="asf" data-on="0"><div class="split" style="align-items:center;margin-top:6px"><div><h2 style="font-size:22px;margin:0">新增評估</h2><div class="mut">沒測的可以空著</div></div><button onclick="leave(()=>{view.as=0;render();scrollTo(0,0)})">取消</button></div><div class="narrow">${segH(0,[[0,'姿勢','asTab(0)'],[1,'動作體能','asTab(1)'],[2,'活動度','asTab(2)']])}</div>`+
    `<div class="g2"><div><div data-s="0"><label class="f" style="margin:10px 0">這次是<select id="stage"><option>${m.tests.length?'複測':'體驗課'}</option><option>${m.tests.length?'體驗課':'複測'}</option></select></label><div class="card"><h2>姿勢</h2>${POST.map(([n,k,o])=>R(n,sel('p_'+k,o,'未測',n))).join('')}${nx(1)}</div></div>`+
    `<div data-s="1"><div class="card"><h2 style="margin-bottom:0">動作</h2><div class="mut">3 標準，2 有代償，1 無法完成，0 疼痛</div>${MOVES.map(([n,k,two])=>two?R(n,['L','R'].map(x=>sel('t_'+k+x,[3,2,1,0],x=='L'?'左':'右',n+(x=='L'?'左':'右'))).join(''),'1.2fr 1fr 1fr'):R(n,sel('t_'+k,[3,2,1,0],'分數',n))).join('')}</div><div class="card"><h2>體能</h2><div class="row">${nI('t_plank','平板支撐 秒')}${nI('t_push','伏地挺身'+(m.sex=='女'?'（跪姿）':'')+' 次')}</div><div class="row">${nI('t_chair','30 秒椅子站立 次')}${nI('t_cardio','登階後心率 次/分')}</div><button class="txt" onclick="stOpen()">登階測驗怎麼做</button>${nx(2)}</div></div></div>`+
-   `<div data-s="2"><div class="card"><div class="split"><h2 style="margin:0">活動度</h2><span class="mut">單位是度，會依參考值變色</span></div>${romFor(m).map(([n,k,ref])=>R(n+`<span class="mut" style="display:block;font-weight:400">參考 ${ref}°</span>`,['L','R'].map(x=>`<input id="r_${k}${x}" type="number" step="any" inputmode="decimal" aria-label="${n}${x=='L'?'左':'右'}" placeholder="${x=='L'?'左':'右'}" style="text-align:center" oninput="rc(this,${ref})">`).join(''),'1.3fr 1fr 1fr')).join('')}</div></div></div>`+
+   `<div data-s="2"><div class="card"><div class="split"><h2 style="margin:0">活動度</h2><span class="mut">單位是度，會依參考值變色</span></div>${romFor(m).filter(x=>x[1]!='adf').map(([n,k,ref])=>R(n+`<span class="mut" style="display:block;font-weight:400">${nrm(k,ref,m)}</span>`,['L','R'].map(x=>`<input id="r_${k}${x}" type="number" step="any" inputmode="decimal" aria-label="${n}${x=='L'?'左':'右'}" placeholder="${x=='L'?'左':'右'}" style="text-align:center" oninput="rc(this,${ref},'${k}',cur())">`).map((h,i)=>PHA[k]?`<div>${h}<button type="button" class="phb" onclick="phOpen('${k}','${i?'R':'L'}',${ref})" aria-label="${n}${i?'右':'左'}，拍照量角度">拍照量</button></div>`:h).join(''),'1.3fr 1fr 1fr')).join('')}</div></div></div>`+
    `<label class="f">備註<textarea id="t_note" rows="2" placeholder="疼痛、代償觀察"></textarea></label><button class="pri" style="margin-top:14px;min-height:56px;border-radius:28px" onclick="addTest()">儲存評估</button></div>`}
 const stOpen=()=>mod(`<div class="mb" onclick="closeImp()"><div class="mc" role="dialog" aria-label="登階測驗怎麼做" onclick="event.stopPropagation()"><h2>登階測驗，3 分鐘</h2><div class="card">約 30 公分高的穩固箱子，手機節拍器設每分鐘 96 下。</div><div class="card"><ol style="margin:0;padding-left:22px;line-height:1.75"><li>跟著節拍：右腳上、左腳上、右腳下、左腳下</li><li>每一拍一個動作，持續 3 分鐘</li><li>結束後 5 秒內坐下，馬上量 1 分鐘脈搏</li><li>把次數填進「登階後心率」，越低代表心肺越好</li></ol></div><div class="al">膝蓋或平衡有疑慮、做不完的會員不要勉強，這項可以空著。</div><button class="pri" onclick="closeImp()">知道了</button></div></div>`);
+/* ===== 拍照量角度：照片只在這台裝置上處理，不上傳、不儲存，只把角度填進欄位 ===== */
+const POSE_URL='https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/';
+// j：MediaPipe 關節編號（左側；右側 +1），p：圓點名稱
+// m：'3' 三點夾角的補角、'0' 三點夾角、'v' 兩點連線跟垂直線的夾角、'a' 小腿跟腳底（90−夾角）、'l' 兩條線的夾角
+const PHSIDE=(s,p)=>[`從會員的<b>${s}側</b>拍，${s}側靠近鏡頭`,`手機拿平，高度跟${p}差不多`,'退後一點，角度會比較準'];
+const PHSMALL='這項的角度小，差 2 到 3 度顏色就可能變。建議拍兩次，取接近的數字。';
+const PHA={
+  shf:{n:'肩屈曲',m:'0',j:[23,11,13],p:['髖','肩','手肘'],tip:'站著，自己把手臂往前往上舉到底，不要拱腰。要拍到髖、肩、手肘。',cam:s=>PHSIDE(s,'肩')},
+  ser:{n:'肩外旋',m:'v',j:[13,15],p:['手肘','手腕'],tip:'平躺，手臂往旁邊打開 90 度，手肘彎 90 度，前臂先朝天花板，再往<b>頭的方向</b>倒到底。',cam:s=>[`站在會員的<b>${s}側</b>，鏡頭正對手肘`,'手機跟手肘同高，一定要拿正','照片上的虛線是垂直線，牆角或門框要跟它平行']},
+  sir:{n:'肩內旋',m:'v',j:[13,15],p:['手肘','手腕'],tip:'平躺，手臂往旁邊打開 90 度，手肘彎 90 度，前臂先朝天花板，再往<b>腳的方向</b>倒到底。肩膀不要離開床面。',cam:s=>[`站在會員的<b>${s}側</b>，鏡頭正對手肘`,'手機跟手肘同高，一定要拿正','照片上的虛線是垂直線，牆角或門框要跟它平行']},
+  hf:{n:'髖屈曲',m:'3',j:[11,23,25],p:['肩','髖','膝'],tip:'平躺，膝蓋彎曲抱向胸口，另一隻腳伸直貼地。要拍到肩、髖、膝。',cam:s=>PHSIDE(s,'髖')},
+  he:{n:'髖伸展',m:'3',j:[11,23,25],p:['肩','髖','膝'],tip:'趴著，膝蓋打直，把腿往上抬到底。骨盆貼住床面，腰不要跟著拱。要拍到肩、髖、膝。',cam:s=>PHSIDE(s,'髖'),warn:PHSMALL},
+  hir:{n:'髖內旋',m:'v',j:[25,27],p:['膝','腳踝'],tip:'坐在床邊，小腿自然垂下，膝蓋不動，你輕輕幫他把腳往<b>外側</b>帶到底。屁股兩邊都要坐穩。',cam:s=>[`站在會員<b>正前方</b>，鏡頭正對${s}膝`,'手機跟膝蓋同高，一定要拿正','照片上的虛線是垂直線，牆角或門框要跟它平行']},
+  slr:{n:'直腿抬高',m:'3',j:[11,23,27],p:['肩','髖','腳踝'],tip:'平躺，膝蓋打直把腿抬到底，另一隻腳伸直貼地。要拍到肩、髖、腳踝。',cam:s=>PHSIDE(s,'髖')},
+  adw:{n:'踝背屈（推牆）',m:'v',j:[27,25],p:['腳踝','膝'],tip:'面對牆前後腳站，要測的腳在前，腳尖朝牆。<b>腳跟踩緊地板</b>，膝蓋往前頂向牆，停在腳跟快要離地的位置。',cam:s=>[`從會員的<b>${s}側</b>拍，${s}側靠近鏡頭`,'手機放低，跟小腿同高，一定要拿正','要看得到腳跟，確認沒有離地','照片上的虛線是垂直線，牆面要跟它平行'],warn:'腳踝或膝蓋正在痛的會員先不要測。'},
+  tr:{n:'胸椎旋轉',m:'l',man:1,j:[11,12,25,26],p:['左肩','右肩','左膝','右膝'],tip:'坐在椅子上，兩膝併攏朝前，雙手抱胸，上半身轉到底。骨盆不要跟著轉。',cam:s=>[`會員往<b>${s}邊</b>轉`,'站在會員後面，把裝置舉到頭頂上方，鏡頭朝正下方','要拍到兩邊肩膀和兩個膝蓋']}};
+const PHPOS={'0':[[.3,.7],[.45,.5],[.65,.25]],'3':[[.3,.6],[.5,.5],[.7,.4]],v:[[.5,.6],[.62,.32]],a:[[.35,.25],[.45,.65],[.38,.78],[.68,.72]],l:[[.35,.35],[.65,.45],[.4,.72],[.6,.72]]};
+const phSeg=m=>m=='a'||m=='l'?[[0,1],[2,3]]:m=='v'?[[0,1]]:[[0,1],[1,2]];
+let ph=null,poseP=null;
+const phAng=(a,b,c,d)=>{let t=Math.abs(Math.atan2(b.y-a.y,b.x-a.x)-Math.atan2(d.y-c.y,d.x-c.x))*180/Math.PI;return t>180?360-t:t};
+// 內旋坐姿時小腿朝下，肩旋轉時前臂朝上：髖內旋跟下方垂直線比，肩跟上方垂直線比
+const phDeg=(P,m,k)=>Math.round(m=='v'?phAng(P[0],P[1],{x:0,y:0},{x:0,y:k=='hir'?1:-1}):m=='l'?phAng(P[0],P[1],P[2],P[3]):m=='a'?90-phAng(P[1],P[0],P[2],P[3]):m=='3'?180-phAng(P[1],P[0],P[1],P[2]):phAng(P[1],P[0],P[1],P[2]));
+const phClose=()=>{ph=null;closeImp()};
+function phOpen(k,x,ref,id){ph={k,x,ref,id,pts:null,img:null,run:0};phIntro()}
+function phIntro(err){const a=PHA[ph.k],s=ph.x=='L'?'左':'右';
+  mod(`<div class="mb" onclick="if(event.target==this&&!event.isTrusted)phClose()"><div class="mc" role="dialog" aria-label="拍照量角度"><h2>${s}${a.n}</h2><div class="card">${a.tip}</div><div class="card"><ol class="phl">${a.cam(s).map(t=>`<li>${t}</li>`).join('')}</ol></div>${a.warn?`<div class="al">${a.warn}</div>`:''}${err?`<div class="al">${esc(err)}</div>`:''}<button class="pri" onclick="$('#phf').click()">拍照或選照片</button><input id="phf" type="file" accept="image/*" hidden onchange="phLoad(this)"><button style="width:100%;margin-top:10px" onclick="phClose()">取消</button><div class="mut" style="margin-top:10px">照片只在這台裝置上處理，不會上傳，也不會存起來。</div></div></div>`)}
+async function phLoad(inp){const f=inp.files[0],me=ph;if(!f||!me)return;
+  const u=URL.createObjectURL(f),im=new Image();
+  try{await new Promise((ok,no)=>{im.onload=ok;im.onerror=no;im.src=u})}catch(e){URL.revokeObjectURL(u);if(ph===me)phIntro('這張照片打不開，請換一張或重拍。');return}
+  if(ph!==me){URL.revokeObjectURL(u);return}
+  const k=Math.min(1,1280/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+  c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
+  me.img=c;me.moved=false;const w=c.width,h=c.height;
+  me.pts=PHPOS[PHA[me.k].m].map(([x,y])=>({x:w*x,y:h*y}));phEdit();
+  const run=++me.run,say=t=>{const e=$('#phs');if(e&&ph===me&&me.run==run)e.textContent=t};
+  if(PHA[me.k].man){say('這項不會自動標點。請把四個圓點拖到兩邊肩膀和兩個膝蓋上。');return}
+  say('正在找關節點，第一次會久一點…');
+  let r=null,fail=false;try{r=await phDetect(c,PHA[me.k].j.map(i=>i+(me.x=='R'?1:0)))}catch(e){fail=true;poseP=null}
+  if(ph!==me||me.run!=run)return;
+  if(me.moved){say('請把每個圓點都拖到關節上。');return}
+  if(r&&r.v>.5){me.pts=r.pts;me.ready=true;phDraw();say('已自動標好。請確認圓點在關節中心，歪了就用手指拖。')}
+  else say(fail?'自動標點沒有啟動（可能沒有網路）。請把圓點拖到關節上，一樣可以量。':'這張照片抓不到關節。請把圓點拖到關節上。')}
+function phLib(){return poseP||(poseP=(async()=>{
+  if(!window.Pose)await new Promise((ok,no)=>{const s=document.createElement('script');s.src=POSE_URL+'pose.js';s.crossOrigin='anonymous';s.onload=ok;s.onerror=()=>{s.remove();no(Error('pose.js'))};document.head.appendChild(s)});
+  const p=new Pose({locateFile:f=>POSE_URL+f});p.setOptions({modelComplexity:1,smoothLandmarks:false,enableSegmentation:false,minDetectionConfidence:.5});
+  await p.initialize();return p})())}
+// 躺著的人不容易抓，所以照片轉 0、90、-90 度各試一次，取最有把握的一次
+async function phDetect(c,ids){
+  const lim=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(Error('逾時')),ms))]),p=await lim(phLib(),60000);let best=null;
+  for(const q of [0,1,3]){
+    const r=document.createElement('canvas'),g=r.getContext('2d'),w=c.width,h=c.height;r.width=q?h:w;r.height=q?w:h;
+    g.translate(r.width/2,r.height/2);g.rotate(q*Math.PI/2);g.drawImage(c,-w/2,-h/2);
+    let L=null;p.onResults(o=>{L=o.poseLandmarks});p.reset();await lim(p.send({image:r}),30000);if(!L)continue;
+    const v=ids.reduce((s,i)=>s+(L[i].visibility||0),0)/ids.length,pts=ids.map(i=>{const X=L[i].x*r.width,Y=L[i].y*r.height;return q==0?{x:X,y:Y}:q==1?{x:Y,y:h-X}:{x:w-Y,y:X}});
+    if(!best||v>best.v)best={v,pts,q}}
+  if(best)best.pts.forEach(o=>{o.x=Math.max(0,Math.min(c.width,o.x));o.y=Math.max(0,Math.min(c.height,o.y))});
+  return best}
+function phEdit(){const a=PHA[ph.k],s=ph.x=='L'?'左':'右';
+  mod(`<div class="mb" onclick="if(event.target==this&&!event.isTrusted)phClose()"><div class="mc" role="dialog" aria-label="調整關節點"><h2>${s}${a.n}</h2><div id="phs" class="mut" role="status" aria-live="polite" style="min-height:3em"></div><div class="phw" style="max-width:${Math.round(56*ph.img.width/ph.img.height)}vh;margin-left:auto;margin-right:auto"><canvas id="phc" aria-label="照片，上面有可以拖動的關節點"></canvas></div><div id="phv" class="pha"></div><div id="phr" class="mut" style="text-align:center;margin-bottom:12px"></div><button id="pho" class="pri" onclick="phFill()">填入</button><div class="row" style="margin-top:10px"><button onclick="phIntro()">重拍</button><button onclick="phClose()">取消</button></div></div></div>`);
+  const c=$('#phc');c.width=ph.img.width;c.height=ph.img.height;let on=-1,o=null;
+  const at=e=>{const r=c.getBoundingClientRect(),k=c.width/r.width;return {x:(e.clientX-r.left)*k,y:(e.clientY-r.top)*k,k}};
+  c.onpointerdown=e=>{const p=at(e);let d=52*p.k;on=-1;ph.pts.forEach((q,i)=>{const t=Math.hypot(q.x-p.x,q.y-p.y);if(t<d){d=t;on=i}});if(on<0)return;e.preventDefault();o={x:ph.pts[on].x-p.x,y:ph.pts[on].y-p.y};try{c.setPointerCapture(e.pointerId)}catch(_){}ph.moved=true;ph.set.add(on);if(ph.set.size==ph.pts.length)ph.ready=true;phDraw(on)};
+  c.onpointermove=e=>{if(on<0)return;const p=at(e);ph.pts[on]={x:Math.max(0,Math.min(c.width,p.x+o.x)),y:Math.max(0,Math.min(c.height,p.y+o.y))};phDraw(on)};
+  c.onpointerup=c.onpointercancel=()=>{if(on<0)return;on=-1;phDraw()};
+  ph.ready=false;ph.set=new Set();phDraw()}
+function phDraw(on=-1){const c=$('#phc');if(!c)return;const g=c.getContext('2d'),a=PHA[ph.k],P=ph.pts,u=c.width/(c.getBoundingClientRect().width||400);
+  g.drawImage(ph.img,0,0);g.lineCap='round';
+  [[9,'rgba(0,0,0,.6)'],[5,'#ffc933']].forEach(([w,s])=>{g.lineWidth=w*u;g.strokeStyle=s;g.beginPath();phSeg(a.m).forEach(([i,j])=>{g.moveTo(P[i].x,P[i].y);g.lineTo(P[j].x,P[j].y)});g.stroke()});
+  if(a.m=='v'){g.save();g.setLineDash([9*u,9*u]);g.lineWidth=2.5*u;g.strokeStyle='#fff';g.beginPath();g.moveTo(P[0].x,0);g.lineTo(P[0].x,c.height);g.stroke();g.restore()}
+  P.forEach((p,i)=>{g.beginPath();g.arc(p.x,p.y,(i==on?18:13)*u,0,7);g.fillStyle='rgba(255,201,51,.3)';g.fill();g.lineWidth=3*u;g.strokeStyle='#fff';g.stroke();g.beginPath();g.arc(p.x,p.y,3*u,0,7);g.fillStyle='#fff';g.fill();
+    g.font=`700 ${15*u}px sans-serif`;g.textAlign=p.x>c.width-70*u?'right':'left';const tx=p.x+(g.textAlign=='right'?-20:20)*u,ty=Math.max(18*u,p.y-12*u);g.lineWidth=4*u;g.strokeStyle='rgba(0,0,0,.75)';g.strokeText(a.p[i],tx,ty);g.fillText(a.p[i],tx,ty)});
+  if(on>=0){const p=P[on],R=52*u,z=2,cx=p.x>c.width/2?R+8*u:c.width-R-8*u,cy=R+8*u;g.save();g.beginPath();g.arc(cx,cy,R,0,7);g.fillStyle='#000';g.fill();g.clip();g.drawImage(ph.img,cx-p.x*z,cy-p.y*z,c.width*z,c.height*z);g.restore();g.lineWidth=3*u;g.strokeStyle='#fff';g.beginPath();g.arc(cx,cy,R,0,7);g.stroke();g.lineWidth=1.5*u;g.strokeStyle='#ffc933';g.beginPath();g.moveTo(cx-10*u,cy);g.lineTo(cx+10*u,cy);g.moveTo(cx,cy-10*u);g.lineTo(cx,cy+10*u);g.stroke()}
+  const v=phDeg(P,a.m,ph.k),b=$('#pho'),e=$('#phv');e.textContent=ph.ready?v+'°':'—';e.style.color=ph.ready?ROMC[rs(v,ph.ref,ph.k,cur())]:'';$('#phr').textContent=nrm(ph.k,ph.ref,cur());b.disabled=!ph.ready;b.textContent=ph.ready?`填入 ${v}°`:'每個圓點都放好才能填入'}
+function phFill(){if(!ph||!ph.ready)return;const e=$('#'+(ph.id||'r_'+ph.k+ph.x)),v=phDeg(ph.pts,PHA[ph.k].m,ph.k);phClose();if(!e)return;e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))}
+
 /* ===== 問 AI：整理資料，複製後貼到 AI ===== */
 let aiM='a',aiOff={};
 const AIQ={a:'不舒服',s:'訓練總結',p:'看課表'};
