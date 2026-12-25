@@ -704,6 +704,10 @@ async function rmSaveT(){const t=noName(V('rmet')),P=V('rmep').split('\n').map(x
   if(!t||!P.length){e.textContent=!t?'範本不能空白。':'至少要留一句鼓勵的話。';return}
   if(bad.length){e.textContent='範本少了 {'+bad.join('}、{')+'}，會員會看不到這個資訊。';return}
   try{await saveRmd({t,p:P})}catch(x){e.textContent='儲存失敗，請再試一次。';return}rmClose()}
+/* 今日課程：上課前要注意的事＝舊傷＋上一次上課記錄的不舒服 */
+function careHTML(m){const td=today(),ld=m.logs.map(l=>l.d).filter(d=>d<td).sort().pop(),L=ld?m.logs.filter(l=>l.d==ld):[],
+  a=[...new Set(L.filter(l=>l.sore||(l.note&&NOTEKW.test(l.note))).map(l=>l.sore?l.sore+(l.pain!=null?' '+l.pain+'/10':''):l.ex+'「'+l.note+'」'))],inj=String(m.injury||'').trim().split(/\n+/).map(x=>x.trim()).filter(Boolean).join('、');
+  return (inj?`<div class="warn" style="font-size:14px;overflow-wrap:anywhere">⚠ 舊傷：${esc(inj)}</div>`:'')+(a.length?`<div class="warn" style="font-size:14px;overflow-wrap:anywhere">⚠ 上次 ${Number(ld.slice(5,7))}/${Number(ld.slice(8))}：${esc(a.join('、'))}</div>`:'')}
 let upO='',rtAll=false;
 const RETEST=8; /* 幾週後提醒複測 */
 function homeHTML(){
@@ -734,7 +738,7 @@ function homeHTML(){
   const rt=vis.map(m=>{const t=m.tests.map(t=>t.d).sort().pop(),l=m.logs.map(l=>l.d).filter(d=>d<=td).sort().pop();if(!t||!l||dd(td,l)>28)return null;const n=dd(td,t);return n>=RETEST*7?[m,n,up.find(u=>u[1].some(z=>z[0].id==m.id))]:null}).filter(Boolean).sort((a,b)=>(a[2]?a[2][0]:'9')<(b[2]?b[2][0]:'9')?-1:(a[2]?a[2][0]:'9')>(b[2]?b[2][0]:'9')?1:b[1]-a[1]);
   const rtH=rt.length?`<div style="margin-top:12px;border-top:1px solid var(--bd);padding-top:10px"><b>可以安排複測</b> <span class="mut">上次評估滿 ${RETEST} 週，${rt.length} 位</span><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${(rtAll?rt:rt.slice(0,6)).map(([m,n,u])=>`<button style="width:auto;padding:6px 12px;font-size:14px;text-align:left" onclick="go('m','${m.id}')">${esc(m.name)} <span class="mut">${Math.floor(n/7)} 週${u?'・'+Number(u[0].slice(5,7))+'/'+Number(u[0].slice(8))+' 有課':''}</span></button>`).join('')}${rt.length>6?`<button style="width:auto;padding:6px 12px;font-size:14px" onclick="rtAll=!rtAll;render()">${rtAll?'收起':'還有 '+(rt.length-6)+' 位'}</button>`:''}</div></div>`:'';
   const at=[...nt,...an,...ot];
-  const st=(n,t)=>`<div class="card" style="margin:8px 0;text-align:center"><div class="big"><b>${n}</b></div><div class="mut">${t}</div></div>`,row=(m,c,f,t)=>`<div style="margin:8px 0;cursor:pointer" onclick="${f}"><b>${t?`<span class="tm">${esc(t)}</span>`:''}${esc(m.name)}</b> <span class="mut">${c}</span></div>`;
+  const st=(n,t)=>`<div class="card" style="margin:8px 0;text-align:center"><div class="big"><b>${n}</b></div><div class="mut">${t}</div></div>`,row=(m,c,f,t)=>`<div style="margin:8px 0;cursor:pointer" onclick="${f}"><b>${t?`<span class="tm">${esc(t)}</span>`:''}${esc(m.name)}</b> <span class="mut">${c}</span>${careHTML(m)}</div>`;
   return topNav('home')+`<h1>首頁</h1><div class="mut">${td}（週${W[wd]}）${notice?'｜'+esc(notice):''}</div><div class="row">${st(vis.length,'會員')}${st(wk,'本週課程')}${st(mo,'本月已上課')}</div>`+phoneCalHTML()+
    `<div class="card"><h2>今日課程</h2>`+(tdy.length?tdy.map(([m,p,l,t])=>row(m,p.length?'預排 '+p.length+' 個：'+p.slice(0,3).map(x=>esc(x.ex)).join('、')+(p.length>3?'…':''):l.length?'已記錄 '+l.length+' 個動作':'尚未預排動作',`openTrain('${m.id}','${td}')`,t&&t.s)).join(''):(doneN?'<div class="mut">今天的課程都已經結束了。</div>':'<div class="mut">今天沒有安排。匯入手機行事曆，或到會員的「課表」預排課程。</div>'))+(un?`<div class="mut" style="margin-top:8px">另有 ${un} 筆行程還沒連結會員，可在上方行事曆按「連結會員」。</div>`:'')+`</div>`+
    `<div class="card"><h2>未來 7 天</h2>`+(up.length?up.map(([d,l])=>{const no=l.filter(x=>!x[2]).length,on=upO==d;
