@@ -108,7 +108,7 @@ async function replaceAll(list){await tx('members','readwrite',t=>{const s=t.obj
 async function init(){
   try{
     idb=await openDB();cache=await tx('members','readonly',t=>t.objectStore('members').getAll());
-    lastBackup=(await metaGet('lastBackup'))||0;await loadSnaps();await loadPcal();
+    lastBackup=(await metaGet('lastBackup'))||0;await loadSnaps();await loadPcal();await loadTpls();
     try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
     store={save:async m=>{await tx('members','readwrite',t=>t.objectStore('members').put(m));const i=cache.findIndex(x=>x.id==m.id);i<0?cache.push(m):cache[i]=m;cb(cache)},
       del:async id=>{await tx('members','readwrite',t=>t.objectStore('members').delete(id));cache=cache.filter(x=>x.id!=id);cb(cache)},
@@ -138,7 +138,7 @@ function backupHTML(){
    `<h2 style="margin-top:14px">App 內快照（保留最近 ${KEEP} 份）</h2>`+
    (snaps.length?snaps.slice(0,8).map(s=>`<div class="split" style="margin:6px 0"><span class="mut">${fmtT(s.ts)}｜${esc(s.reason)}｜${s.n} 位</span><button style="flex:0 0 auto" onclick="askRestore(${s.id})">還原</button></div>`).join('')+(snaps.length>8?`<div class="mut">另有 ${snaps.length-8} 份較舊快照</div>`:''):'<div class="mut">還沒有快照</div>')+`</div>`}
 async function doExport(){
-  const data=JSON.stringify({app:'coach-workbench',schemaVersion:SCHEMA,exportedAt:new Date().toISOString(),members:cache});
+  const data=JSON.stringify({app:'coach-workbench',schemaVersion:SCHEMA,exportedAt:new Date().toISOString(),members:cache,templates:tpls});
   try{const r=await saveFile('教練備份_'+today()+'.json',data,'application/json');
     if(r!='cancel'){lastBackup=Date.now();await metaSet('lastBackup',lastBackup);bmsg='已匯出 '+cache.length+' 位會員。請確認檔案已存到「檔案」App。'}}
   catch(e){bmsg='匯出失敗，請再試一次。'}
@@ -155,7 +155,7 @@ async function doImport(inp){
       if(!e)return {m,k:cache.some(x=>x.name==m.name)?'dup':'new',a:'add'};
       if(JSON.stringify(e)==JSON.stringify(m))return {m,k:'same'};
       return {m,e,k:'diff',a:(m.updatedAt||0)>(e.updatedAt||0)?'use':'keep'}});
-    imp={rows,L:rows.filter(x=>x.k=='dup'||x.k=='diff')};showImp();
+    imp={tpl:okTpls(o.templates),rows,L:rows.filter(x=>x.k=='dup'||x.k=='diff')};showImp();
   }catch(e){bmsg='匯入失敗：'+(typeof e=='string'?e:'無法讀取檔案。');render()}}
 function showImp(){
   const r=imp.rows,L=imp.L;
@@ -170,6 +170,7 @@ async function applyImp(full){
     await snapNow('匯入前自動快照');
     const put=imp.rows.filter(x=>x.k=='new'||((x.k=='dup')&&x.a=='add')||(x.k=='diff'&&x.a=='use')).map(x=>x.m);
     if(full)await replaceAll(imp.rows.map(x=>x.m));else await putMany(put);
+    if(imp.tpl.length){const has=new Set(imp.tpl.map(t=>t.name)),old=new Set(tpls.map(t=>t.name));await saveTpls(full?tpls.filter(t=>!has.has(t.name)).concat(imp.tpl):tpls.concat(imp.tpl.filter(t=>!old.has(t.name))))}
     bmsg=full?'已完整還原 '+imp.rows.length+' 位會員。':'匯入完成：寫入 '+put.length+' 位會員。';
   }catch(e){bmsg='匯入失敗，本機資料未變動。'}
   closeImp();render()}
@@ -418,10 +419,39 @@ const closePick=()=>{const d=$('#sheet');if(d)d.innerHTML=''};
 /* ===== 訓練分頁：預排課表 → 編輯 → 記錄 ===== */
 const tdd=()=>view.td||today(),dk=(d,i)=>d+'|'+i,sig=x=>[x.ex,x.kg,x.sets,x.reps].join('|');
 const logOf=(m,x)=>x&&x.lid?m.logs.find(l=>l.id===x.lid):null;
-const dflt=x=>({ex:x.ex,kg:x.kg==null?'':String(x.kg),sets:String(x.sets==null?'':x.sets),reps:String(x.reps==null?'':x.reps),rpe:'',note:x.note||''});
+const dflt=x=>({ex:x.ex,kg:x.kg==null?'':String(x.kg),sets:String(x.sets==null?'':x.sets),reps:String(x.reps==null?'':x.reps),rpe:'',note:x.note||'',sore:'',pain:''});
 function dget(d,i,x){const r=view.dr&&view.dr[dk(d,i)];return r&&r.b==sig(x)?r:null}
 function dset(i,f,v){const m=cur(),d=tdd(),x=((m.plan||{})[d]||[])[i];if(!x)return;view.dr=view.dr||{};const k=dk(d,i);let r=view.dr[k];
-  if(!r||r.b!=sig(x)){r=Object.assign({b:sig(x)},dflt(x));view.dr[k]=r}r[f]=v}
+  if(!r||r.b!=sig(x)){r=Object.assign({b:sig(x)},dflt(x));view.dr[k]=r}r[f]=v;if(f=='ex'){const e=$('#pv'+i);if(e)e.innerHTML=prevHTML(m,v,d,i)}}
+/* 上次做這個動作的紀錄（只看這一天以前） */
+function prevOf(m,ex,d){let ld='';m.logs.forEach(l=>{if(l.ex==ex&&l.d<d&&l.d>ld)ld=l.d});if(!ld)return null;
+  const L=m.logs.filter(l=>l.ex==ex&&l.d==ld);return {d:ld,L,b:L.reduce((a,l)=>(l.kg||0)>(a.kg||0)||((l.kg||0)==(a.kg||0)&&(l.reps||0)>(a.reps||0))?l:a)}}
+const logTxt=l=>[l.kg!=null?l.kg+'kg':'',l.sets!=null||l.reps!=null?(l.sets!=null?l.sets:'-')+'×'+(l.reps!=null?l.reps:'-'):'',l.rpe!=null?'RPE'+l.rpe:''].filter(Boolean).join(' ')||'沒有填數字';
+function prevHTML(m,ex,d,i){ex=String(ex||'').trim();if(!ex)return '';const p=prevOf(m,ex,d),q=i=='x'?"'x'":i,B='flex:0 0 auto;min-height:40px;padding:6px 12px;font-size:14px';
+  if(!p)return '<div class="mut" style="margin:6px 0">第一次做這個動作</div>';
+  const so=p.L.find(l=>l.sore);
+  return `<div style="margin:8px 0 4px;font-size:14px"><span class="mut">上次 ${esc(p.d.slice(5).replace('-','/'))}</span>　<b>${p.L.slice(0,4).map(l=>esc(logTxt(l))).join('、')}${p.L.length>4?'…':''}</b>${so?`<div class="warn">上次不舒服：${esc(so.sore)}${so.pain!=null?' '+esc(so.pain)+'/10':''}</div>`:''}</div>`+
+   `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px"><button type="button" style="${B}" onclick="sameLast(${q})">同上次</button>${p.b.kg!=null?`<button type="button" style="${B}" onclick="addKg(${q},-2.5)">−2.5kg</button><button type="button" style="${B}" onclick="addKg(${q},2.5)">＋2.5kg</button>`:''}</div>`}
+/* i 是第幾個預排動作；'x' 是下面「新增其他動作」的表單 */
+const setF=(i,f,v)=>{const e=$(i=='x'?{kg:'#lk',sets:'#ls',reps:'#lr'}[f]:'#t'+f+i);if(e)e.value=v;if(i!='x')dset(i,f,String(v))};
+const exAt=i=>i=='x'?xEx():(($('#te'+i)||{}).value||'').trim(),dAt=i=>i=='x'?V('ld')||today():tdd();
+function sameLast(i){const p=prevOf(cur(),exAt(i),dAt(i));if(!p)return;['kg','sets','reps'].forEach(f=>{if(p.b[f]!=null)setF(i,f,p.b[f])})}
+function addKg(i,n){const e=$(i=='x'?'#lk':'#tkg'+i),p=prevOf(cur(),exAt(i),dAt(i));if(!e)return;const c=pn(e.value),b=c.ok&&c.n!=null?c.n:p&&p.b.kg!=null?p.b.kg:0;setF(i,'kg',Math.max(0,Math.round((b+n)*100)/100))}
+const xEx=()=>V('lx')=='其他'?V('lo').trim():V('lx');
+function xPrev(){const e=$('#pvx'),m=cur();if(e&&m)e.innerHTML=prevHTML(m,xEx(),V('ld')||today(),'x')}
+/* 記錄時直接點不舒服的部位與分數 */
+const SPARTS=['肩頸','上背','下背','髖','大腿','膝','小腿','腳踝','手肘','手腕'],SIDES=['左','右','兩側'];
+function soPart(i,v){const e=$('#tsore'+i),c=e.value.trim(),sd=SIDES.find(x=>c.startsWith(x))||'',r=sd?c.slice(sd.length):c,n=SIDES.includes(v)?(sd==v?'':v)+r:sd+(r==v?'':v);e.value=n;dset(i,'sore',n);soPaint(i)}
+function soPain(i,n){const d=tdd(),x=cur().plan[d][i],r=dget(d,i,x)||dflt(x);dset(i,'pain',String(r.pain)==String(n)?'':String(n));soPaint(i)}
+const soChips=(i,r)=>{const c=String(r.sore||''),sd=SIDES.find(x=>c.startsWith(x))||'',pt=sd?c.slice(sd.length):c,b=(t,on,f)=>`<button type="button" aria-pressed="${!!on}" onclick="${f}" style="min-height:42px;padding:6px 4px;font-size:15px;${on?'background:var(--pb1);color:#fff;border-color:var(--pb1)':''}">${t}</button>`;
+  return `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px">${SIDES.map(v=>b(v,sd==v,`soPart(${i},'${v}')`)).join('')}</div><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px">${SPARTS.map(v=>b(v,pt==v,`soPart(${i},'${v}')`)).join('')}</div><div class="mut" style="margin-top:10px">不舒服程度（1 輕微，10 最痛）</div><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:4px">${[1,2,3,4,5,6,7,8,9,10].map(n=>b(n,String(r.pain)==String(n),`soPain(${i},${n})`)).join('')}</div>`};
+function soPaint(i){const d=tdd(),x=((cur().plan||{})[d]||[])[i],e=$('#soc'+i);if(x&&e){const r=dget(d,i,x)||dflt(x),t=$('#sob'+i);e.innerHTML=soChips(i,r);if(t){t.innerHTML=soLab(r,true);t.className=r.sore||r.pain?'warn':''}}}
+const soLab=(r,on)=>(r.sore||r.pain?'不舒服：'+esc(r.sore||'還沒選部位')+(r.pain?' '+esc(r.pain)+'/10':''):'有不舒服？')+'　'+(on?'▴':'▾');
+const soOpen=i=>{const k=dk(tdd(),i);view.so=view.so==k?'':k;render()};
+function soClear(i){dset(i,'sore','');dset(i,'pain','');view.so='';render()}
+function soHTML(i,d,r){const on=view.so==dk(d,i),has=r.sore||r.pain;
+  return `<button type="button" id="sob${i}" aria-expanded="${on}" class="${has?'warn':''}" style="width:100%;margin-top:2px;font-size:14px" onclick="soOpen(${i})">${soLab(r,on)}</button>`+
+   (on?`<div style="margin-top:8px"><input id="tsore${i}" placeholder="點下面的部位，或直接打字" value="${esc(r.sore)}" oninput="dset(${i},'sore',this.value)" onchange="soPaint(${i})"><div id="soc${i}">${soChips(i,r)}</div>${`<button type="button" style="width:100%;margin-top:8px" onclick="soClear(${i})">清除並收起</button>`}</div>`:'')}
 const pn=v=>{v=String(v==null?'':v).trim();if(!v)return {ok:true,n:null};const g=v.match(/^(\d+(?:\.\d+)?)\s*(?:秒|s|sec|分鐘|分)?$/i);return g?{ok:true,n:parseFloat(g[1])}:{ok:false}};
 function setTd(v){view.td=v||today();view.tm=null;render()}
 function toTrain(){view.td=sd();view.tm=null;tab(4)}
@@ -431,11 +461,12 @@ function recPlan(i){
   const r=dget(d,i,x)||dflt(x),ex=String(r.ex||'').trim(),f={kg:pn(r.kg),sets:pn(r.sets),reps:pn(r.reps),rpe:pn(r.rpe)},
    bad=[['kg','公斤'],['sets','組數'],['reps','次數'],['rpe','RPE']].find(([k])=>!f[k].ok);
   if(!ex||bad){view.tm=[d,i,!ex?'請先選擇動作':bad[1]+'請填實際完成的數字（目前是「'+r[bad[0]]+'」）'];render();return}
-  const lid=Date.now().toString(36)+i;view.tm=null;if(view.dr)delete view.dr[dk(d,i)];
-  edit(view.id,mm=>{mm.logs.push({id:lid,d,ex,kg:f.kg.n,sets:f.sets.n,reps:f.reps.n,rpe:f.rpe.n,sore:'',pain:null,note:String(r.note||'').trim()});mm.plan[d][i].lid=lid})}
+  const so=String(r.sore||'').trim(),pa=pn(r.pain);if(!so&&pa.n!=null){view.tm=[d,i,'請選不舒服的部位，或按「清除並收起」'];view.so=dk(d,i);render();return}
+  view.so='';const lid=Date.now().toString(36)+i;view.tm=null;if(view.dr)delete view.dr[dk(d,i)];
+  edit(view.id,mm=>{mm.logs.push({id:lid,d,ex,kg:f.kg.n,sets:f.sets.n,reps:f.reps.n,rpe:f.rpe.n,sore:so,pain:pa.n,note:String(r.note||'').trim()});mm.plan[d][i].lid=lid})}
 function unrec(i){view.le=null;
   const m=cur(),d=tdd(),x=((m.plan||{})[d]||[])[i],l=logOf(m,x);if(!x)return;
-  if(l){view.dr=view.dr||{};view.dr[dk(d,i)]={b:sig(x),ex:l.ex,kg:l.kg==null?'':String(l.kg),sets:l.sets==null?'':String(l.sets),reps:l.reps==null?'':String(l.reps),rpe:l.rpe==null?'':String(l.rpe),note:l.note||''}}
+  if(l){view.dr=view.dr||{};view.dr[dk(d,i)]={b:sig(x),ex:l.ex,kg:l.kg==null?'':String(l.kg),sets:l.sets==null?'':String(l.sets),reps:l.reps==null?'':String(l.reps),rpe:l.rpe==null?'':String(l.rpe),note:l.note||'',sore:l.sore||'',pain:l.pain==null?'':String(l.pain)}}
   edit(view.id,mm=>{if(l)mm.logs=mm.logs.filter(q=>q.id!==l.id);delete mm.plan[d][i].lid})}
 function trainPlan(m){
   const d=tdd(),pl=(m.plan||{})[d]||[],dn=pl.filter(x=>logOf(m,x)).length,W=['日','一','二','三','四','五','六'];
@@ -445,14 +476,61 @@ function trainPlan(m){
   h+=pl.map((x,i)=>{
     const l=logOf(m,x);
     if(l&&view.le===m.logs.indexOf(l)&&view.lw=='p')return logEditHTML(m,m.logs.indexOf(l));
-    if(l)return `<div class="split" style="margin:6px 0;align-items:center;padding:8px 0;border-top:1px solid var(--bd)"><span style="flex:1"><span class="up">✓</span> <b>${esc(l.ex)}</b> ${l.kg!=null?esc(l.kg)+'kg×':''}${l.sets!=null?esc(l.sets):'-'}×${l.reps!=null?esc(l.reps):'-'}${l.rpe!=null?' RPE'+esc(l.rpe):''}${l.note?` <span class="mut">${esc(l.note)}</span>`:''}</span><span style="flex:0 0 auto;white-space:nowrap"><button onclick="editLog(${m.logs.indexOf(l)},'p')">✎ 修改</button> <button onclick="unrec(${i})">↩ 撤回</button></span></div>`;
+    if(l)return `<div class="split" style="margin:6px 0;align-items:center;padding:8px 0;border-top:1px solid var(--bd)"><span style="flex:1"><span class="up">✓</span> <b>${esc(l.ex)}</b> ${l.kg!=null?esc(l.kg)+'kg×':''}${l.sets!=null?esc(l.sets):'-'}×${l.reps!=null?esc(l.reps):'-'}${l.rpe!=null?' RPE'+esc(l.rpe):''}${l.sore?` <span class="warn">${esc(l.sore)}${l.pain!=null?' '+esc(l.pain)+'/10':''}</span>`:''}${l.note?` <span class="mut">${esc(l.note)}</span>`:''}</span><span style="flex:0 0 auto;white-space:nowrap"><button onclick="editLog(${m.logs.indexOf(l)},'p')">✎ 修改</button> <button onclick="unrec(${i})">↩ 撤回</button></span></div>`;
     const r=dget(d,i,x)||dflt(x),ms=view.tm&&view.tm[0]==d&&view.tm[1]==i?`<div class="warn" style="font-size:14px">${esc(view.tm[2])}</div>`:'',
-     inp=(f,ph)=>`<input inputmode="decimal" placeholder="${ph}" value="${esc(r[f])}" oninput="dset(${i},'${f}',this.value)">`;
-    return `<div class="card" style="margin:8px 0;background:var(--bg)"><input id="te${i}" readonly onclick="pickEx('te${i}')" oninput="dset(${i},'ex',this.value)" value="${esc(r.ex)}" style="cursor:pointer;font-weight:600">`+
+     inp=(f,ph)=>`<input id="t${f}${i}" aria-label="${ph}" inputmode="decimal" placeholder="${ph}" value="${esc(r[f])}" oninput="dset(${i},'${f}',this.value)">`;
+    return `<div class="card" style="margin:8px 0;background:var(--bg)"><input id="te${i}" readonly onclick="pickEx('te${i}')" oninput="dset(${i},'ex',this.value)" value="${esc(r.ex)}" style="cursor:pointer;font-weight:600"><div id="pv${i}">${prevHTML(m,r.ex,d,i)}</div>`+
      `<div class="row">${inp('kg','公斤')}${inp('sets','組')}${inp('reps','次')}${inp('rpe','RPE')}</div>`+
-     `<div class="row" style="align-items:center"><input placeholder="備註" value="${esc(r.note)}" oninput="dset(${i},'note',this.value)"><button class="pri" style="flex:0 0 84px;width:auto" onclick="recPlan(${i})">記錄</button></div>${ms}</div>`}).join('');
+     `<div class="row" style="align-items:center"><input placeholder="備註" value="${esc(r.note)}" oninput="dset(${i},'note',this.value)"><button class="pri" style="flex:0 0 84px;width:auto" onclick="recPlan(${i})">記錄</button></div>${soHTML(i,d,r)}${ms}</div>`}).join('');
   if(dn==pl.length)h+=`<div class="up" style="margin-top:6px">${pxi('party',2,'color:var(--ok);margin-right:6px')}這天的預排課表都記錄完了</div>`;
   return h+`</div>`}
+
+/* ===== 複製上次課表、範本 ===== */
+let tpls=[],cpL=[];
+async function loadTpls(){try{const t=await metaGet('templates');tpls=okTpls(t)}catch(e){tpls=[]}}
+const okTpls=l=>(Array.isArray(l)?l:[]).filter(t=>t&&t.name&&Array.isArray(t.items)&&t.items.length).map(t=>({id:String(t.id||t.name),name:String(t.name).slice(0,30),ts:t.ts||0,items:t.items.filter(x=>x&&x.ex).map(x=>({ex:String(x.ex),sets:x.sets==null?'':String(x.sets),reps:x.reps==null?'':String(x.reps),note:String(x.note||'')}))}));
+const saveTpls=async l=>{await metaSet('templates',l);tpls=l};
+/* 某一天實際上的內容：預排過的照預排，重量用當天實際做的；臨時加的動作接在後面 */
+function dayItems(m,d){const pl=(m.plan||{})[d]||[],used=new Set(),out=pl.map(x=>{const l=logOf(m,x);if(l)used.add(l);return {ex:l?l.ex:x.ex,kg:l?l.kg:x.kg==null?null:x.kg,sets:x.sets,reps:x.reps,note:x.note||''}});
+  m.logs.filter(l=>l.d==d&&!used.has(l)).forEach(l=>out.push({ex:l.ex,kg:l.kg==null?null:l.kg,sets:l.sets==null?'3':String(l.sets),reps:l.reps==null?'8':String(l.reps),note:''}));return out}
+const itTxt=l=>l.map(x=>esc(x.ex)+(x.kg!=null?' '+esc(x.kg)+'kg':'')).join('、');
+function cpOpen(){const m=cur(),d=sd(),W=['日','一','二','三','四','五','六'];
+  cpL=[...new Set([...m.logs.map(l=>l.d),...Object.keys(m.plan||{}).filter(k=>m.plan[k].length)])].filter(k=>k<d).sort().reverse().slice(0,6);
+  mod(`<div class="mb" onclick="closeImp()"><div class="mc" role="dialog" aria-label="複製課表或套用範本" style="max-width:480px;width:100%;box-sizing:border-box;max-height:82vh;overflow:auto" onclick="event.stopPropagation()"><h2>複製到 ${esc(d.slice(5).replace('-','/'))}（週${W[new Date(d+'T00:00').getDay()]}）</h2><b>這位會員之前的課</b>`+
+   (cpL.length?cpL.map((k,i)=>`<button class="pi" style="font-weight:400" onclick="cpDay(${i})"><b>${esc(k.slice(5).replace('-','/'))}（週${W[new Date(k+'T00:00').getDay()]}）</b>${i?'':' <span class="up">上次</span>'}<div class="mut">${itTxt(dayItems(m,k))}</div></button>`).join(''):'<div class="mut" style="margin:6px 0">這天之前還沒有課表或紀錄。</div>')+
+   `<div style="margin-top:14px"><b>我的範本</b></div>`+(tpls.length?tpls.map((t,i)=>`<div style="display:flex;gap:6px;align-items:stretch"><button class="pi" style="font-weight:400;flex:1;min-width:0" onclick="cpTpl(${i})"><b>${esc(t.name)}</b><div class="mut">${itTxt(t.items)}</div></button><button class="warn" style="flex:0 0 auto;margin:4px 0" aria-label="刪除範本 ${esc(t.name)}" onclick="tplDel(${i})">刪除</button></div>`).join(''):'<div class="mut" style="margin:6px 0">還沒有範本。排好一天的課表後，按「存成範本」。</div>')+
+   `<button style="width:100%;margin-top:10px" onclick="closeImp()">取消</button></div></div>`)}
+function cpPut(items,from){const d=sd(),n=((cur().plan||{})[d]||[]).length,go=()=>{view.rg=0;view.pe=null;view.msg='已'+from+'，共 '+items.length+' 個動作。可再手動調整。';edit(view.id,x=>{x.plan=x.plan||{};x.plan[d]=(x.plan[d]||[]).concat(items)})};
+  closeImp();if(n)ask(d.slice(5).replace('-','/')+' 已經有 '+n+' 個動作，要接在後面嗎？',go,'接在後面');else go()}
+function cpDay(i){const k=cpL[i];cpPut(dayItems(cur(),k),'複製 '+k.slice(5).replace('-','/')+' 的課表')}
+function cpTpl(i){const t=tpls[i],m=cur(),d=sd();cpPut(t.items.map(x=>{const p=prevOf(m,x.ex,d);return Object.assign({},x,{kg:p?p.b.kg:null})}),'套用範本「'+t.name+'」')}
+function tplDel(i){const t=tpls[i];ask('確定刪除範本「'+t.name+'」？已經排好的課表不受影響。',async()=>{try{await saveTpls(tpls.filter(x=>x!==t))}catch(e){}cpOpen()})}
+const tplOpen=()=>{mod(`<div class="mb" onclick="closeImp()"><div class="mc" role="dialog" aria-label="存成範本" style="max-width:420px" onclick="event.stopPropagation()"><h2>存成範本</h2><div class="mut">存動作、組數、次數和備註，不存重量。套用到其他會員時，會帶入那位會員上次的重量。</div><input id="tpn" maxlength="30" placeholder="範本名稱，例如：新手下肢日" autocomplete="off" style="margin-top:8px"><div id="tperr" class="warn"></div><div class="row"><button onclick="closeImp()">取消</button><button class="pri" onclick="tplSave()">儲存</button></div></div></div>`);setTimeout(()=>{const e=$('#tpn');if(e)e.focus()},50)};
+async function tplSave(){const n=V('tpn').trim(),e=$('#tperr');if(!n){e.textContent='請輸入範本名稱';return}
+  if(tpls.some(t=>t.name==n)&&tplSave.n!=n){tplSave.n=n;e.textContent='已經有「'+n+'」，再按一次儲存就會取代舊的。';return}
+  tplSave.n='';const items=((cur().plan||{})[sd()]||[]).map(x=>({ex:x.ex,sets:x.sets,reps:x.reps,note:x.note||''}));
+  try{await saveTpls(tpls.filter(t=>t.name!=n).concat(okTpls([{id:Date.now().toString(36),name:n,ts:Date.now(),items}])))}catch(x){e.textContent='儲存失敗，請再試一次。';return}
+  closeImp();view.msg='已存成範本「'+n+'」。';render()}
+/* ===== 下課訊息：整理成文字，確認後再複製或分享 ===== */
+function classMsg(m,d){const W=['日','一','二','三','四','五','六'],L=m.logs.filter(l=>l.d==d),f=k=>Number(k.slice(5,7))+'/'+Number(k.slice(8)),g={},up=[],pl=Object.values(m.plan||{}).flat();
+  L.forEach(l=>(g[l.ex]=g[l.ex]||[]).push(l));
+  const one=l=>{const x=l.id&&pl.find(x=>x.lid===l.id),u=x&&/秒/.test(x.reps)?' 秒':x&&/分/.test(x.reps)?' 分鐘':' 下';return [l.kg?l.kg+' kg':'',l.sets!=null?l.sets+' 組':'',l.reps!=null?l.reps+u:''].filter(Boolean).join('、')};
+  let t=m.name+'，今天辛苦了！\n\n'+f(d)+'（週'+W[new Date(d+'T00:00').getDay()]+'）訓練內容\n';
+  Object.entries(g).forEach(([ex,l])=>{const v=l.map(one).filter(Boolean).join('；');t+='・'+ex+(v?'：'+v:'')+'\n';
+    const p=prevOf(m,ex,d);if(!p)return;const b=l.reduce((a,x)=>(x.kg||0)>(a.kg||0)||((x.kg||0)==(a.kg||0)&&(x.reps||0)>(a.reps||0))?x:a),o=p.b,r=x=>Math.round(x*100)/100,since='比上次（'+f(p.d)+'）';
+    if(b.kg!=null&&o.kg!=null&&b.kg>o.kg)up.push('・'+ex+since+'多 '+r(b.kg-o.kg)+' kg');
+    else if((b.kg||0)==(o.kg||0)&&b.reps!=null&&o.reps!=null&&b.reps>o.reps)up.push('・'+ex+(b.kg?'同樣重量，':'')+since+'多 '+r(b.reps-o.reps)+one({id:b.id,reps:1}).slice(1));
+    else if((b.kg||0)==(o.kg||0)&&b.reps===o.reps&&b.sets!=null&&o.sets!=null&&b.sets>o.sets)up.push('・'+ex+since+'多 '+r(b.sets-o.sets)+' 組')});
+  if(up.length)t+='\n進步的地方\n'+up.join('\n')+'\n';
+  const G=m.goals.find(x=>pct(x)>0);if(G)t+='\n目標「'+G.name+'」'+(pct(G)>=1?'已經達成！':'已完成 '+Math.round(pct(G)*100)+'%')+'\n';
+  const nx=(pcal?pcal.ev:[]).filter(o=>o.d>d&&o.d>=today()&&o.s&&pcWho(o.t).includes(m)).sort((a,b)=>pcKey(a)<pcKey(b)?-1:1)[0];
+  if(nx)t+='\n下次上課：'+f(nx.d)+'（週'+W[new Date(nx.d+'T00:00').getDay()]+'）'+nx.s+'\n';
+  return t.trim()}
+const msgCard=m=>{const d=tdd(),n=m.logs.filter(l=>l.d==d).length;return n?`<div class="card"><h2>下課訊息</h2><div class="mut">把 ${esc(d.slice(5).replace('-','/'))} 記錄的 ${n} 筆整理成一段文字，傳給會員。</div><button class="pri" style="margin-top:8px" onclick="msgOpen()">產生下課訊息</button></div>`:''};
+function msgOpen(){const m=cur(),d=tdd(),so=m.logs.filter(l=>l.d==d&&l.sore);
+  mod(`<div class="mb" onclick="closeImp()"><div class="mc" role="dialog" aria-label="下課訊息" style="max-width:480px;width:100%;box-sizing:border-box;max-height:86vh;overflow:auto" onclick="event.stopPropagation()"><h2>下課訊息</h2><div class="mut">可以直接修改，再複製貼到 LINE。</div>${so.length?`<div class="warn" style="font-size:14px;margin-top:6px">今天有記錄 ${esc([...new Set(so.map(l=>l.sore+(l.pain!=null?' '+l.pain+'/10':'')))].join('、'))}，訊息裡沒有寫，需要的話自己加上提醒。</div>`:''}<textarea id="cmsg" rows="12" style="margin-top:8px">${esc(classMsg(m,d))}</textarea><div id="cmst" class="up" role="status"></div><div class="row"><button class="pri" onclick="msgCopy()">複製</button>${navigator.share?'<button onclick="msgShare()">分享…</button>':''}</div><button style="width:100%" onclick="closeImp()">關閉</button></div></div>`)}
+async function msgCopy(){const ok=await copyText(V('cmsg')),e=$('#cmst');if(e){e.className=ok?'up':'warn';e.textContent=ok?'已複製，可以到 LINE 貼上。':'複製失敗，請長按文字手動選取。'}}
+async function msgShare(){try{await navigator.share({text:V('cmsg')})}catch(x){if(x&&x.name=='AbortError')return;const e=$('#cmst');if(e){e.className='warn';e.textContent='無法分享，請改用「複製」。'}}}
 
 function planList(plan){
   if(!plan.length)return '<div class="mut">這天還沒有預排</div>';
@@ -473,7 +551,7 @@ function calHTML(m){
    (logs.length?`<div class="mut">已記錄</div>`+logs.map(l=>`<div>${esc(l.ex)} ${l.kg!=null?esc(l.kg)+'kg×'+esc(l.sets)+'×'+esc(l.reps):''}${l.sore?` <span class="warn">${esc(l.sore)} ${esc(l.pain)}/10</span>`:''}</div>`).join(''):'')+
    `<div class="mut" style="margin-top:6px">預排課表</div>`+planList(plan)+
    (hs.length?`<div style="margin-top:8px;font-size:14px">${hs.map(x=>`<div class="${x.startsWith('⚠')?'warn':'mut'}">${esc(x)}</div>`).join('')}</div>`:'')+(view.msg?`<div class="mut" style="margin-top:6px">${esc(view.msg)}</div>`:'')+
-   `<div class="row"><button class="pri" onclick="genPlan()">${view.rg?'已有課表，再按一次覆蓋':'自動編排這天'}</button><button onclick="askPlanAI()">AI 檢視課表</button></div>${plan.length?'<div class="row"><button onclick="toTrain()">到訓練頁記錄這天</button><button onclick="mvOpen()">調課</button><button class="warn" onclick="clearDay()">全部刪除（'+plan.length+'項）</button></div>':''}${view.mv&&plan.length?mvPanel(plan,d):''}</div>`+
+   `<div class="row"><button class="pri" onclick="genPlan()">${view.rg?'已有課表，再按一次覆蓋':'自動編排這天'}</button><button onclick="askPlanAI()">AI 檢視課表</button></div><div class="row"><button onclick="cpOpen()">複製上次／套範本</button>${plan.length?'<button onclick="tplOpen()">存成範本</button>':''}</div>${plan.length?'<div class="row"><button onclick="toTrain()">到訓練頁記錄這天</button><button onclick="mvOpen()">調課</button><button class="warn" onclick="clearDay()">全部刪除（'+plan.length+'項）</button></div>':''}${view.mv&&plan.length?mvPanel(plan,d):''}</div>`+
    `<div class="card"><h2>新增動作到這天</h2><input id="px" readonly onclick="pickEx('px')" placeholder="點此選擇動作（也可自訂）" style="cursor:pointer"><div class="row"><input id="pkg" type="number" step="any" placeholder="公斤"><input id="pse" type="number" placeholder="組" value="3"><input id="pre" placeholder="次數（8或30秒）"></div><input id="pno" placeholder="備註"><button onclick="addPlan()" style="width:100%;margin-top:8px">加入這天</button></div>`+
    `<div class="card"><button class="pri" onclick="copyPlanAI()">全部複製</button><div id="aipm" class="mut" style="margin:6px 0 8px"></div><pre id="aip">${esc(aiPlan)||'<span class="mut">按「AI 檢視課表」，會依這位會員的資料與前後兩週課表給建議</span>'}</pre></div>`);
 }
@@ -621,15 +699,21 @@ function togglePin(id){const m=members.find(x=>x.id==id),on=!!m.pin;
 function openAdd(){let d=$('#modal');if(!d){d=document.createElement('div');d.id='modal';document.body.appendChild(d)}
   d.innerHTML=`<div class="mb" onclick="ok0()"><div class="mc" onclick="event.stopPropagation()" style="max-width:420px"><h2>新增會員</h2><input id="nn" placeholder="姓名或代號"><div class="row"><input id="ng" placeholder="主要目標（例：減脂、深蹲100kg）"></div><div class="row"><input id="ni" placeholder="傷痛史／注意事項"></div><div class="row"><select id="ns"><option value="">性別</option><option>男</option><option>女</option></select><input id="na" type="number" placeholder="年齡"></div><div id="aerr" class="warn"></div><div class="row"><button onclick="ok0()">取消</button><button class="pri" onclick="addMember()">新增會員</button></div></div></div>`;
   setTimeout(()=>{const e=$('#nn');if(e)e.focus()},50)}
+/* 會員搜尋：只切換顯示，不重畫，輸入中文時才不會中斷 */
+const lqK=()=>String(view.q||'').trim().toLowerCase(),lqHit=m=>{const q=lqK();return !q||(String(m.name||'')+' '+String(m.goal||'')).toLowerCase().includes(q)};
+const lqTxt=()=>{const n=members.filter(lqHit).length;return lqK()?(n?'找到 '+n+' 位':'沒有符合的會員'):''};
+function lqSet(v){view.q=v;const q=lqK();document.querySelectorAll('[data-q]').forEach(e=>{e.style.display=!q||e.dataset.q.includes(q)?'':'none'});document.querySelectorAll('.lqh').forEach(e=>{e.style.display=q?'none':''});const n=$('#lqn');if(n)n.textContent=lqTxt()}
+function lqClr(){const e=$('#lq');e.value='';lqSet('');e.focus()}
 function listHTML(){
   const A=new Map(members.map(m=>[m.id,attInfo(m)])),ord=members.slice().sort((x,y)=>{const a=A.get(x.id),b=A.get(y.id);
     if(a.w!==b.w)return b.w-a.w;if(a.q!==b.q)return b.q-a.q;if(a.last!==b.last)return a.last<b.last?1:-1;return String(x.name).localeCompare(String(y.name),'zh-Hant')}),
     pins=ord.filter(m=>m.pin),rest=ord.filter(m=>!m.pin),
     card=m=>{const g=m.goals[0],a=A.get(m.id);
-     return `<div class="card" onclick="go('m','${m.id}')" style="cursor:pointer"><div class="row" style="align-items:center;margin:0"><div class="av g${a.tier}" style="flex:0 0 44px">${esc((m.name||'?').slice(0,1))}</div><div><b>${esc(m.name)}</b><div class="mut">${esc(m.goal)||'尚未設定目標'}${a.last?'｜最近訓練 '+esc(a.last):''}</div><div class="mut" style="margin-top:1px">${m.logs.length?`近 7 天上課 ${a.w} 堂｜近 4 週 ${a.q} 堂`:'尚無訓練紀錄'}</div></div><button class="ib" style="flex:0 0 48px;margin:0;border:0;background:none" onclick="event.stopPropagation();togglePin('${m.id}')" aria-label="釘選">${px('star',2,m.pin?'color:#f2b01e;margin:auto':'color:var(--mut);opacity:.4;margin:auto')}</button></div>`+
+     return `<div class="card" data-q="${esc((String(m.name||'')+' '+String(m.goal||'')).toLowerCase())}" onclick="go('m','${m.id}')" style="cursor:pointer${lqHit(m)?'':';display:none'}"><div class="row" style="align-items:center;margin:0"><div class="av g${a.tier}" style="flex:0 0 44px">${esc((m.name||'?').slice(0,1))}</div><div><b>${esc(m.name)}</b><div class="mut">${esc(m.goal)||'尚未設定目標'}${a.last?'｜最近訓練 '+esc(a.last):''}</div><div class="mut" style="margin-top:1px">${m.logs.length?`近 7 天上課 ${a.w} 堂｜近 4 週 ${a.q} 堂`:'尚無訓練紀錄'}</div></div><button class="ib" style="flex:0 0 48px;margin:0;border:0;background:none" onclick="event.stopPropagation();togglePin('${m.id}')" aria-label="釘選">${px('star',2,m.pin?'color:#f2b01e;margin:auto':'color:var(--mut);opacity:.4;margin:auto')}</button></div>`+
       (g?`<div class="bar"><i style="width:${pct(g)*100}%"></i></div><div class="mut">${esc(g.name)} ${Math.round(pct(g)*100)}%</div>`:'')+`</div>`},
-    lab=t=>`<div class="mut" style="margin:10px 2px 0;font-weight:600">${t}</div>`;
+    lab=t=>`<div class="mut lqh" style="margin:10px 2px 0;font-weight:600${view.q?';display:none':''}">${t}</div>`;
   return topNav('list')+`<div class="split" style="align-items:center"><h1>會員</h1><button class="pri" onclick="openAdd()" style="width:auto;min-height:36px;padding:4px 16px;border-radius:18px;font-size:14px">＋ 新增</button></div>${notice?`<div class="card mut">${esc(notice)}</div>`:''}${view.pinMsg?`<div class="card warn">${esc(view.pinMsg)}</div>`:''}`+
+   (members.length?`<div style="display:flex;gap:8px;margin:8px 0"><input id="lq" type="search" enterkeyhint="search" autocomplete="off" aria-label="搜尋會員" placeholder="搜尋姓名或目標" value="${esc(view.q||'')}" oninput="lqSet(this.value)"><button style="flex:0 0 auto" onclick="lqClr()">清除</button></div><div id="lqn" class="mut" role="status" style="margin:0 2px 4px">${view.q?lqTxt():''}</div>`:'')+
    (members.length?`<div class="mut" style="display:flex;gap:12px;flex-wrap:wrap;margin:0 2px 4px">依近 7 天上課堂數排序<span><i class="dot g1"></i>常來 2 堂以上</span><span><i class="dot g2"></i>中等 1 堂</span><span><i class="dot g3"></i>不常來 0 堂</span></div>`:'')+
    (members.length?(pins.length?lab(pxi('star',1.5,'color:#f2b01e;margin-right:6px')+'已釘選 '+pins.length+'/5')+pins.map(card).join('')+(rest.length?lab('其他會員'):''):'')+rest.map(card).join(''):'<div class="card mut">還沒有會員，按右上角「＋ 新增」建立第一位。</div>');
 }
@@ -651,7 +735,7 @@ function memberHTML(){
   }else if(view.tab==3){
     h+=calHTML(m);
   }else if(view.tab==4){
-    h+=trainPlan(m)+`<div class="card"><h2>新增其他動作</h2><div class="mut">不在預排內的動作，或臨時加練時使用</div><div class="row"><input id="ld" type="date" value="${tdd()}"><select id="lx">${Object.entries(LIB).map(([p,l])=>`<optgroup label="${PNAME[p]}">${l.map(e=>`<option>${esc(e)}</option>`).join('')}</optgroup>`).join('')}<option>其他</option></select></div><input id="lo" placeholder="若選「其他」，請輸入動作名稱"><div class="row"><input id="lk" type="number" step="any" placeholder="kg"><input id="ls" type="number" placeholder="組"><input id="lr" type="number" placeholder="次"><input id="lp" type="number" placeholder="RPE"></div><div class="row"><input id="lz" placeholder="痠痛部位"><input id="ln" type="number" placeholder="痠痛0-10"></div><input id="lm" placeholder="備註"><div class="row"><button class="pri" onclick="addLog()">新增紀錄</button></div></div>`+
+    h+=trainPlan(m)+msgCard(m)+`<div class="card"><h2>新增其他動作</h2><div class="mut">不在預排內的動作，或臨時加練時使用</div><div class="row"><input id="ld" type="date" value="${tdd()}" onchange="xPrev()"><select id="lx" aria-label="動作" onchange="xPrev()">${Object.entries(LIB).map(([p,l])=>`<optgroup label="${PNAME[p]}">${l.map(e=>`<option>${esc(e)}</option>`).join('')}</optgroup>`).join('')}<option>其他</option></select></div><input id="lo" placeholder="若選「其他」，請輸入動作名稱" oninput="xPrev()"><div id="pvx">${prevHTML(m,Object.values(LIB)[0][0],tdd(),'x')}</div><div class="row"><input id="lk" type="number" step="any" placeholder="kg"><input id="ls" type="number" placeholder="組"><input id="lr" type="number" placeholder="次"><input id="lp" type="number" placeholder="RPE"></div><div class="row"><input id="lz" placeholder="痠痛部位"><input id="ln" type="number" placeholder="痠痛0-10"></div><input id="lm" placeholder="備註"><div class="row"><button class="pri" onclick="addLog()">新增紀錄</button></div></div>`+
      logsHTML(m);
   }else{
     h+=`<div class="card"><h2>目標導向訓練總結</h2><div class="mut">依目標進度、六大動作趨勢、能力雷達與出席，產生評語與接下來 4 週的建議訓練內容。</div><button class="pri" style="margin-top:8px" onclick="askAI('s')">產生訓練總結</button></div>`+
