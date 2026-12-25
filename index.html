@@ -108,7 +108,7 @@ async function replaceAll(list){await tx('members','readwrite',t=>{const s=t.obj
 async function init(){
   try{
     idb=await openDB();cache=await tx('members','readonly',t=>t.objectStore('members').getAll());
-    lastBackup=(await metaGet('lastBackup'))||0;await loadSnaps();await loadPcal();await loadTpls();
+    lastBackup=(await metaGet('lastBackup'))||0;await loadSnaps();await loadPcal();await loadTpls();await loadRmd();
     try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
     store={save:async m=>{await tx('members','readwrite',t=>t.objectStore('members').put(m));const i=cache.findIndex(x=>x.id==m.id);i<0?cache.push(m):cache[i]=m;cb(cache)},
       del:async id=>{await tx('members','readwrite',t=>t.objectStore('members').delete(id));cache=cache.filter(x=>x.id!=id);cb(cache)},
@@ -138,7 +138,7 @@ function backupHTML(){
    `<h2 style="margin-top:14px">App 內快照（保留最近 ${KEEP} 份）</h2>`+
    (snaps.length?snaps.slice(0,8).map(s=>`<div class="split" style="margin:6px 0"><span class="mut">${fmtT(s.ts)}｜${esc(s.reason)}｜${s.n} 位</span><button style="flex:0 0 auto" onclick="askRestore(${s.id})">還原</button></div>`).join('')+(snaps.length>8?`<div class="mut">另有 ${snaps.length-8} 份較舊快照</div>`:''):'<div class="mut">還沒有快照</div>')+`</div>`}
 async function doExport(){
-  const data=JSON.stringify({app:'coach-workbench',schemaVersion:SCHEMA,exportedAt:new Date().toISOString(),members:cache,templates:tpls});
+  const data=JSON.stringify({app:'coach-workbench',schemaVersion:SCHEMA,exportedAt:new Date().toISOString(),members:cache,templates:tpls,remind:{t:rmd.t,p:rmd.p}});
   try{const r=await saveFile('教練備份_'+today()+'.json',data,'application/json');
     if(r!='cancel'){lastBackup=Date.now();await metaSet('lastBackup',lastBackup);bmsg='已匯出 '+cache.length+' 位會員。請確認檔案已存到「檔案」App。'}}
   catch(e){bmsg='匯出失敗，請再試一次。'}
@@ -155,7 +155,7 @@ async function doImport(inp){
       if(!e)return {m,k:cache.some(x=>x.name==m.name)?'dup':'new',a:'add'};
       if(JSON.stringify(e)==JSON.stringify(m))return {m,k:'same'};
       return {m,e,k:'diff',a:(m.updatedAt||0)>(e.updatedAt||0)?'use':'keep'}});
-    imp={tpl:okTpls(o.templates),rows,L:rows.filter(x=>x.k=='dup'||x.k=='diff')};showImp();
+    imp={tpl:okTpls(o.templates),rmd:o.remind?okRmd(o.remind):null,rows,L:rows.filter(x=>x.k=='dup'||x.k=='diff')};showImp();
   }catch(e){bmsg='匯入失敗：'+(typeof e=='string'?e:'無法讀取檔案。');render()}}
 function showImp(){
   const r=imp.rows,L=imp.L;
@@ -170,6 +170,7 @@ async function applyImp(full){
     await snapNow('匯入前自動快照');
     const put=imp.rows.filter(x=>x.k=='new'||((x.k=='dup')&&x.a=='add')||(x.k=='diff'&&x.a=='use')).map(x=>x.m);
     if(full)await replaceAll(imp.rows.map(x=>x.m));else await putMany(put);
+    if(imp.rmd&&(full||(rmd.t==RM_T&&rmd.p.join()==RM_P.join())))await saveRmd({t:imp.rmd.t,p:imp.rmd.p});
     if(imp.tpl.length){const has=new Set(imp.tpl.map(t=>t.name)),old=new Set(tpls.map(t=>t.name));await saveTpls(full?tpls.filter(t=>!has.has(t.name)).concat(imp.tpl):tpls.concat(imp.tpl.filter(t=>!old.has(t.name))))}
     bmsg=full?'已完整還原 '+imp.rows.length+' 位會員。':'匯入完成：寫入 '+put.length+' 位會員。';
   }catch(e){bmsg='匯入失敗，本機資料未變動。'}
@@ -528,7 +529,8 @@ function classMsg(m,d){const W=['日','一','二','三','四','五','六'],L=m.l
   return t.trim()}
 const msgCard=m=>{const d=tdd(),n=m.logs.filter(l=>l.d==d).length;return n?`<div class="card"><h2>下課訊息</h2><div class="mut">把 ${esc(d.slice(5).replace('-','/'))} 記錄的 ${n} 筆整理成一段文字，傳給會員。</div><button class="pri" style="margin-top:8px" onclick="msgOpen()">產生下課訊息</button></div>`:''};
 function msgOpen(){const m=cur(),d=tdd(),so=m.logs.filter(l=>l.d==d&&l.sore);
-  mod(`<div class="mb" onclick="closeImp()"><div class="mc" role="dialog" aria-label="下課訊息" style="max-width:480px;width:100%;box-sizing:border-box;max-height:86vh;overflow:auto" onclick="event.stopPropagation()"><h2>下課訊息</h2><div class="mut">可以直接修改，再複製貼到 LINE。</div>${so.length?`<div class="warn" style="font-size:14px;margin-top:6px">今天有記錄 ${esc([...new Set(so.map(l=>l.sore+(l.pain!=null?' '+l.pain+'/10':'')))].join('、'))}，訊息裡沒有寫，需要的話自己加上提醒。</div>`:''}<textarea id="cmsg" rows="12" style="margin-top:8px">${esc(classMsg(m,d))}</textarea><div id="cmst" class="up" role="status"></div><div class="row"><button class="pri" onclick="msgCopy()">複製</button>${navigator.share?'<button onclick="msgShare()">分享…</button>':''}</div><button style="width:100%" onclick="closeImp()">關閉</button></div></div>`)}
+  mod(`<div class="mb" onclick="closeImp()"><div class="mc" role="dialog" aria-label="下課訊息" style="max-width:480px;width:100%;box-sizing:border-box;max-height:86vh;overflow:auto" onclick="event.stopPropagation()"><h2>下課訊息</h2><div class="mut">可以直接修改。按「用 LINE 傳」會打開 LINE，再選要傳給誰。</div>${so.length?`<div class="warn" style="font-size:14px;margin-top:6px">今天有記錄 ${esc([...new Set(so.map(l=>l.sore+(l.pain!=null?' '+l.pain+'/10':'')))].join('、'))}，訊息裡沒有寫，需要的話自己加上提醒。</div>`:''}<textarea id="cmsg" rows="12" style="margin-top:8px" oninput="cmLink()">${esc(classMsg(m,d))}</textarea><div id="cmst" class="up" role="status"></div><a id="cml" target="_blank" rel="noopener noreferrer" class="pri" style="display:block;box-sizing:border-box;text-align:center;text-decoration:none;border-radius:12px;padding:13px;margin-top:8px">用 LINE 傳</a><div class="row"><button onclick="msgCopy()">複製</button>${navigator.share?'<button onclick="msgShare()">其他分享</button>':''}</div><button style="width:100%" onclick="closeImp()">關閉</button></div></div>`);cmLink()}
+const cmLink=()=>{const a=$('#cml');if(a)a.href=lineUrl(V('cmsg'))};
 async function msgCopy(){const ok=await copyText(V('cmsg')),e=$('#cmst');if(e){e.className=ok?'up':'warn';e.textContent=ok?'已複製，可以到 LINE 貼上。':'複製失敗，請長按文字手動選取。'}}
 async function msgShare(){try{await navigator.share({text:V('cmsg')})}catch(x){if(x&&x.name=='AbortError')return;const e=$('#cmst');if(e){e.className='warn';e.textContent='無法分享，請改用「複製」。'}}}
 
@@ -656,6 +658,42 @@ function phoneCalHTML(){
    (L.length?L.map(([o,i])=>{const w=pcWho(o.t);
      return `<div style="padding:8px 0;border-bottom:1px solid var(--bd)"><div class="split"><span><span class="tm" style="font-weight:700">${o.s?esc(o.s)+(o.e?'–'+esc(o.e):''):'整天'}</span>${esc(o.t)}</span><span class="mut" style="cursor:pointer;text-decoration:underline;white-space:nowrap;padding:6px 0 6px 8px" onclick="pcPick(${i})">${w.length?'改連結':'連結會員'}</span></div>`+
       w.map(m=>{const n=((m.plan||{})[d]||[]).length,g=m.logs.filter(l=>l.d==d).length;return `<button style="width:100%;text-align:left;margin-top:6px;display:flex;justify-content:space-between;align-items:center;gap:8px" onclick="openDay('${m.id}','${d}')"><span style="color:var(--ac)">${esc(m.name)}</span><span class="mut">${g?'已記錄 '+g+' 個動作':n?'已排 '+n+' 個動作':'尚未排課'} ›</span></button>`}).join('')+`</div>`}).join(''):'<div class="mut" style="margin:8px 0">這天沒有行程</div>'):'<div class="split"><span class="mut">點日期看當天有誰來上課</span><span class="x" style="font-size:13px" onclick="hcToday()">回到今天</span></div>')+bt+`</div>`}
+/* ===== 明天上課提醒：固定範本＋隨機一句鼓勵，確認後用 LINE 傳 ===== */
+const RM_T='{名字}你好 👋\n提醒你明天 {日期} {時間} 有訓練課喔！\n\n{鼓勵}\n\n記得帶水和毛巾，今晚早點休息。\n如果時間需要調整，請提早跟我說 🙏';
+const RM_P=['每一次出現，都是在幫未來的自己加分。','不用跟別人比，比上次的自己多一點點就好。','你願意持續來，就已經很厲害了！','慢慢來沒關係，穩穩累積最有力量。','最近的努力我都有看到，明天一起繼續！','不用完美，來了就是進步。','今天好好休息，明天好好動一動。','每一下都算數，明天見！','你比自己想的還要強。','把這一小時留給自己，很值得。','狀態好就多做一點，累了我們就調整，都可以。','習慣正在養成，你做得很好！','一步一步來，身體會記得你的努力。','期待看到明天的你！','堅持不容易，但你正在做到。','動完之後的那種舒服，明天再體驗一次！','進步有時候看不見，但它一直在發生。','明天也用自己的步調，開心練就好。','謝謝你一直這麼認真，教練很有動力！','給自己一點掌聲，你又往前走了一步。'];
+let rmd={t:RM_T,p:RM_P,sent:{},last:{}},rmC=null;
+const okRmd=o=>{o=o&&typeof o=='object'?o:{};const P=(Array.isArray(o.p)?o.p:[]).map(x=>String(x).trim()).filter(Boolean).slice(0,200);return {t:typeof o.t=='string'&&o.t.trim()?o.t.slice(0,1000):RM_T,p:P.length?P:RM_P,sent:o.sent&&typeof o.sent=='object'?o.sent:{},last:o.last&&typeof o.last=='object'?o.last:{}}};
+async function loadRmd(){try{rmd=okRmd(await metaGet('remind'))}catch(e){rmd=okRmd()}}
+async function saveRmd(n){n=Object.assign({},rmd,n);const td=today();n.sent=Object.fromEntries(Object.entries(n.sent).filter(([k])=>k.slice(0,10)>=td));await metaSet('remind',n);rmd=n}
+const rmK=(d,id)=>d+'|'+id;
+/* 同一位會員不連續用同一句 */
+const rmPick=(id,not)=>{const P=rmd.p.filter(x=>x!==not&&x!==rmd.last[id]),L=P.length?P:rmd.p.filter(x=>x!==not).length?rmd.p.filter(x=>x!==not):rmd.p;return L[Math.floor(Math.random()*L.length)]};
+const rmList=d=>members.map(m=>[m,evOf(m,d).slice().sort((a,b)=>a.s<b.s?-1:1)]).filter(x=>x[1].length).sort((a,b)=>a[1][0].s<b[1][0].s?-1:1);
+const rmTime=l=>[...new Set(l.map(o=>o.s))].join('、');
+const rmMsg=(m,d,l,w)=>{const v={名字:m.name,日期:Number(d.slice(5,7))+'/'+Number(d.slice(8))+'（週'+'日一二三四五六'[new Date(d+'T00:00').getDay()]+'）',時間:rmTime(l),鼓勵:w};return rmd.t.replace(/\{(名字|日期|時間|鼓勵)\}/g,(x,k)=>v[k])};
+function remindHTML(){if(!pcal)return '';const d=addDays(today(),1),L=rmList(d),un=pcal.ev.filter(o=>o.d==d&&o.s&&!pcWho(o.t).length).length,old=new Date(pcal.ts).toLocaleDateString('sv-SE')!=today(),n=L.filter(([m])=>rmd.sent[rmK(d,m.id)]).length;
+  return `<div class="card"><div class="split" style="align-items:center;margin-bottom:6px"><h2 style="margin:0">明天上課提醒</h2><button style="flex:0 0 auto;font-size:14px;padding:6px 12px" onclick="rmEdit()">改範本</button></div><div class="mut">${Number(d.slice(5,7))}/${Number(d.slice(8))}（週${'日一二三四五六'[new Date(d+'T00:00').getDay()]}）${L.length?'　已傳 '+n+' / '+L.length:''}</div>`+
+   (old&&(L.length||un)?'<div class="warn" style="font-size:14px;margin-top:4px">行事曆今天還沒更新，傳之前先更新一次，時間才不會錯。</div>':'')+
+   (L.length?L.map(([m,l])=>{const s=rmd.sent[rmK(d,m.id)];return `<div class="split" style="align-items:center;padding:8px 0;border-bottom:1px solid var(--bd)"><span style="min-width:0"><span class="tm" style="font-weight:700">${esc(rmTime(l))}</span><b>${esc(m.name)}</b>${s?' <span class="up">✓ 已傳</span>':''}</span><button class="${s?'':'pri'}" style="flex:0 0 auto;width:auto;padding:8px 16px" aria-label="${esc(m.name)} 的上課提醒" onclick="rmOpen('${m.id}','${d}')">${s?'再看':'提醒'}</button></div>`}).join(''):`<div class="mut" style="margin-top:8px">${un?'明天的行程還沒連結到會員。':'明天沒有課。'}</div>`)+
+   (un?`<div class="mut" style="margin-top:8px">明天另有 ${un} 筆行程還沒連結會員，在上方行事曆點那天，按「連結會員」就會出現。</div>`:'')+`</div>`}
+const lineUrl=t=>'https://line.me/R/share?text='+encodeURIComponent(t);
+function rmOpen(id,d){const m=members.find(x=>x.id==id),l=m&&evOf(m,d).slice().sort((a,b)=>a.s<b.s?-1:1);if(!m||!l.length)return;rmC={id,d,l,w:rmPick(id)};
+  mod(`<div class="mb" onclick="closeImp()"><div class="mc" role="dialog" aria-label="上課提醒" style="max-width:480px;box-sizing:border-box" onclick="event.stopPropagation()"><h2>${esc(m.name)} 的上課提醒</h2><div class="mut">可以直接修改。按下去會打開 LINE，再選要傳給誰。</div><textarea id="rmt" rows="10" style="margin-top:8px" oninput="rmLink()">${esc(rmMsg(m,d,l,rmC.w))}</textarea><button style="width:100%;margin-top:4px" onclick="rmNext()">換一句鼓勵</button><a id="rml" target="_blank" rel="noopener noreferrer" onclick="rmSent(1)" class="pri" style="display:block;box-sizing:border-box;text-align:center;text-decoration:none;border-radius:12px;padding:13px;margin-top:10px">用 LINE 傳</a><div id="rms" class="up" role="status"></div><div class="row"><button onclick="rmCopy()">複製</button>${navigator.share?'<button onclick="rmShare()">其他分享</button>':''}</div><button style="width:100%" id="rmu" onclick="rmSent(${rmd.sent[rmK(d,id)]?0:1})">${rmd.sent[rmK(d,id)]?'改回還沒傳':'標示為已傳'}</button><button style="width:100%;margin-top:8px" onclick="rmClose()">關閉</button></div></div>`);rmLink()}
+const rmLink=()=>{const a=$('#rml');if(a)a.href=lineUrl(V('rmt'))};
+/* 只換鼓勵那一句，其他手動改過的地方保留 */
+function rmNext(){const e=$('#rmt'),n=rmPick(rmC.id,rmC.w);if(!rmC.w||!e.value.includes(rmC.w)){const s=$('#rms');s.className='warn';s.textContent='找不到原本那句鼓勵，可能已經被改掉了。';return}
+  e.value=e.value.split(rmC.w).join(n);rmC.w=n;rmLink()}
+async function rmSent(on){const k=rmK(rmC.d,rmC.id),s=Object.assign({},rmd.sent),l=Object.assign({},rmd.last);if(on){s[k]=1;l[rmC.id]=rmC.w}else delete s[k];
+  const e=$('#rms'),u=$('#rmu');try{await saveRmd({sent:s,last:l});if(e){e.className='up';e.textContent=on?'已標示為已傳。':'已改回還沒傳。'}if(u){u.textContent=on?'改回還沒傳':'標示為已傳';u.setAttribute('onclick','rmSent('+(on?0:1)+')')}}catch(x){if(e){e.className='warn';e.textContent='標示沒有存到。'}}}
+async function rmCopy(){const ok=await copyText(V('rmt'));if(ok)await rmSent(1);const e=$('#rms');if(e){e.className=ok?'up':'warn';e.textContent=ok?'已複製，可以到 LINE 貼上。已標示為已傳。':'複製失敗，請長按文字手動選取。'}}
+async function rmShare(){try{await navigator.share({text:V('rmt')});await rmSent(1)}catch(x){if(x&&x.name=='AbortError')return;const e=$('#rms');if(e){e.className='warn';e.textContent='無法分享，請改用「複製」。'}}}
+const rmClose=()=>{closeImp();render()};
+const rmEdit=()=>mod(`<div class="mb" onclick="closeImp()"><div class="mc" role="dialog" aria-label="修改提醒範本" style="max-width:480px;box-sizing:border-box" onclick="event.stopPropagation()"><h2>提醒範本</h2><div class="mut">{名字}、{日期}、{時間}、{鼓勵} 會自動換成內容，請保留大括號。</div><textarea id="rmet" rows="9" maxlength="1000" aria-label="提醒範本" style="margin-top:8px">${esc(rmd.t)}</textarea><h2 style="margin-top:14px">鼓勵的話</h2><div class="mut">一行一句，會隨機挑，同一位會員不會連續用同一句。</div><textarea id="rmep" rows="8" aria-label="鼓勵的話" style="margin-top:8px">${esc(rmd.p.join('\n'))}</textarea><div id="rmee" class="warn"></div><div class="row"><button onclick="closeImp()">取消</button><button class="pri" onclick="rmSaveT()">儲存</button></div><button style="width:100%" onclick="rmDef()">恢復預設內容</button></div></div>`);
+const rmDef=()=>{$('#rmet').value=RM_T;$('#rmep').value=RM_P.join('\n');const e=$('#rmee');e.className='mut';e.textContent='已填回預設內容，按「儲存」才會生效。'};
+async function rmSaveT(){const t=V('rmet').trim(),P=V('rmep').split('\n').map(x=>x.trim()).filter(Boolean),e=$('#rmee'),bad=['名字','時間'].filter(k=>!t.includes('{'+k+'}'));e.className='warn';
+  if(!t||!P.length){e.textContent=!t?'範本不能空白。':'至少要留一句鼓勵的話。';return}
+  if(bad.length){e.textContent='範本少了 {'+bad.join('}、{')+'}，會員會看不到這個資訊。';return}
+  try{await saveRmd({t,p:P})}catch(x){e.textContent='儲存失敗，請再試一次。';return}rmClose()}
 let upO='';
 function homeHTML(){
   const td=today(),W=['日','一','二','三','四','五','六'],wd=new Date(td+'T00:00').getDay(),ws=addDays(td,-wd),we=addDays(td,6-wd),ym=td.slice(0,7);
@@ -683,7 +721,7 @@ function homeHTML(){
     if(m.tests.length&&(!m.sex||!m.age))ot.push([m,'尚未填性別年齡，無法同齡比較',`go('m','${m.id}')`,'']);});
   const at=[...nt,...an,...ot];
   const st=(n,t)=>`<div class="card" style="margin:8px 0;text-align:center"><div class="big"><b>${n}</b></div><div class="mut">${t}</div></div>`,row=(m,c,f,t)=>`<div style="margin:8px 0;cursor:pointer" onclick="${f}"><b>${t?`<span class="tm">${esc(t)}</span>`:''}${esc(m.name)}</b> <span class="mut">${c}</span></div>`;
-  return topNav('home')+`<h1>首頁</h1><div class="mut">${td}（週${W[wd]}）${notice?'｜'+esc(notice):''}</div><div class="row">${st(members.length,'會員')}${st(wk,'本週課程')}${st(mo,'本月已上課')}</div>`+phoneCalHTML()+
+  return topNav('home')+`<h1>首頁</h1><div class="mut">${td}（週${W[wd]}）${notice?'｜'+esc(notice):''}</div><div class="row">${st(members.length,'會員')}${st(wk,'本週課程')}${st(mo,'本月已上課')}</div>`+phoneCalHTML()+remindHTML()+
    `<div class="card"><h2>今日課程</h2>`+(tdy.length?tdy.map(([m,p,l,t])=>row(m,p.length?'預排 '+p.length+' 個：'+p.slice(0,3).map(x=>esc(x.ex)).join('、')+(p.length>3?'…':''):l.length?'已記錄 '+l.length+' 個動作':'尚未預排動作',`openTrain('${m.id}','${td}')`,t&&t.s)).join(''):(doneN?'<div class="mut">今天的課程都已經結束了。</div>':'<div class="mut">今天沒有安排。匯入手機行事曆，或到會員的「課表」預排課程。</div>'))+(un?`<div class="mut" style="margin-top:8px">另有 ${un} 筆行程還沒連結會員，可在上方行事曆按「連結會員」。</div>`:'')+`</div>`+
    `<div class="card"><h2>未來 7 天</h2>`+(up.length?up.map(([d,l])=>{const no=l.filter(x=>!x[2]).length,on=upO==d;
      return `<div style="border-bottom:1px solid var(--bd)"><div class="split" role="button" aria-expanded="${on}" style="padding:9px 0;cursor:pointer" onclick="upO=upO=='${d}'?'':'${d}';render()"><span><b>${esc(d.slice(5))}（週${W[new Date(d+'T00:00').getDay()]}）</b>${l.length} 堂</span><span class="mut">${no?`<span style="color:var(--ac2)">${no} 堂未排</span>`:'都排好了'}　${on?'▴':'▾'}</span></div>`+
