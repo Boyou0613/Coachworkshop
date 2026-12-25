@@ -120,7 +120,7 @@ async function init(){
   }
   sample=async(p,o)=>{o.onText({text:'【已複製到剪貼簿，可貼到任何 AI 使用】\n\n'+p});try{await navigator.clipboard.writeText(p)}catch(e){}};
   loadView();
-  store.watch(l=>{members=sortM(l);const el=document.activeElement;if(!el||!/INPUT|SELECT|TEXTAREA/.test(el.tagName))render()});
+  store.watch(l=>{members=sortM(l);const el=document.activeElement;if(noDraw)return;if(!el||!/INPUT|SELECT|TEXTAREA/.test(el.tagName))render()});
   render();
 }
 async function saveFile(name,text,mime){
@@ -693,7 +693,8 @@ async function rmSaveT(){const t=noName(V('rmet')),P=V('rmep').split('\n').map(x
   if(!t||!P.length){e.textContent=!t?'範本不能空白。':'至少要留一句鼓勵的話。';return}
   if(bad.length){e.textContent='範本少了 {'+bad.join('}、{')+'}，會員會看不到這個資訊。';return}
   try{await saveRmd({t,p:P})}catch(x){e.textContent='儲存失敗，請再試一次。';return}rmClose()}
-let upO='';
+let upO='',rtAll=false;
+const RETEST=8; /* 幾週後提醒複測 */
 function homeHTML(){
   const td=today(),W=['日','一','二','三','四','五','六'],wd=new Date(td+'T00:00').getDay(),ws=addDays(td,-wd),we=addDays(td,6-wd),ym=td.slice(0,7);
   let wk=0,mo=0;members.forEach(m=>{const a=new Set(),b=new Set(m.logs.filter(l=>l.d.startsWith(ym)).map(l=>l.d));m.logs.forEach(l=>{if(l.d>=ws&&l.d<=we)a.add(l.d)});Object.keys(m.plan||{}).forEach(d=>{if(d>=ws&&d<=we)a.add(d)});wk+=a.size;mo+=b.size});
@@ -718,6 +719,9 @@ function homeHTML(){
     const ld=m.logs.map(l=>l.d).sort().pop();if(ld&&dd(td,ld)>=14)ot.push([m,`已 ${dd(td,ld)} 天沒有上課紀錄`,`go('m','${m.id}')`,'']);
     const g=m.goals.find(g=>pct(g)>=.8&&pct(g)<1);if(g)ot.push([m,`「${g.name}」已達 ${Math.round(pct(g)*100)}%，快達標了`,`go('m','${m.id}')`,'']);
     if(m.tests.length&&(!m.sex||!m.age))ot.push([m,'尚未填性別年齡，無法同齡比較',`go('m','${m.id}')`,'']);});
+  /* 複測提醒：做過評估、最近 28 天有上課，距離上次評估滿 8 週 */
+  const rt=members.map(m=>{const t=m.tests.map(t=>t.d).sort().pop(),l=m.logs.map(l=>l.d).filter(d=>d<=td).sort().pop();if(!t||!l||dd(td,l)>28)return null;const n=dd(td,t);return n>=RETEST*7?[m,n,up.find(u=>u[1].some(z=>z[0].id==m.id))]:null}).filter(Boolean).sort((a,b)=>(a[2]?a[2][0]:'9')<(b[2]?b[2][0]:'9')?-1:(a[2]?a[2][0]:'9')>(b[2]?b[2][0]:'9')?1:b[1]-a[1]);
+  const rtH=rt.length?`<div style="margin-top:12px;border-top:1px solid var(--bd);padding-top:10px"><b>可以安排複測</b> <span class="mut">上次評估滿 ${RETEST} 週，${rt.length} 位</span><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${(rtAll?rt:rt.slice(0,6)).map(([m,n,u])=>`<button style="width:auto;padding:6px 12px;font-size:14px;text-align:left" onclick="go('m','${m.id}')">${esc(m.name)} <span class="mut">${Math.floor(n/7)} 週${u?'・'+Number(u[0].slice(5,7))+'/'+Number(u[0].slice(8))+' 有課':''}</span></button>`).join('')}${rt.length>6?`<button style="width:auto;padding:6px 12px;font-size:14px" onclick="rtAll=!rtAll;render()">${rtAll?'收起':'還有 '+(rt.length-6)+' 位'}</button>`:''}</div></div>`:'';
   const at=[...nt,...an,...ot];
   const st=(n,t)=>`<div class="card" style="margin:8px 0;text-align:center"><div class="big"><b>${n}</b></div><div class="mut">${t}</div></div>`,row=(m,c,f,t)=>`<div style="margin:8px 0;cursor:pointer" onclick="${f}"><b>${t?`<span class="tm">${esc(t)}</span>`:''}${esc(m.name)}</b> <span class="mut">${c}</span></div>`;
   return topNav('home')+`<h1>首頁</h1><div class="mut">${td}（週${W[wd]}）${notice?'｜'+esc(notice):''}</div><div class="row">${st(members.length,'會員')}${st(wk,'本週課程')}${st(mo,'本月已上課')}</div>`+phoneCalHTML()+
@@ -725,7 +729,7 @@ function homeHTML(){
    `<div class="card"><h2>未來 7 天</h2>`+(up.length?up.map(([d,l])=>{const no=l.filter(x=>!x[2]).length,on=upO==d;
      return `<div style="border-bottom:1px solid var(--bd)"><div class="split" role="button" aria-expanded="${on}" style="padding:9px 0;cursor:pointer" onclick="upO=upO=='${d}'?'':'${d}';render()"><span><b>${esc(d.slice(5))}（週${W[new Date(d+'T00:00').getDay()]}）</b>${l.length} 堂</span><span class="mut">${no?`<span style="color:var(--ac2)">${no} 堂未排</span>`:'都排好了'}　${on?'▴':'▾'}</span></div>`+
       (on?`<div style="display:flex;flex-wrap:wrap;gap:6px;padding-bottom:10px">${l.map(([m,t,n])=>`<button style="padding:4px 10px;font-size:14px;${n?'':'border-color:var(--ac2)'}" onclick="openDay('${m.id}','${d}')">${t?`<span class="tm" style="margin-right:5px">${esc(t)}</span>`:''}${esc(m.name)}${n?'':'<span class="mut"> 未排</span>'}</button>`).join('')}</div>`:'')+`</div>`}).join(''):'<div class="mut">未來 7 天還沒有課程</div>')+`</div>`+
-   `<div class="card"><h2>需要關注</h2>`+(at.length?at.slice(0,10).map(ar).join('')+(at.length>10?`<div class="mut">還有 ${at.length-10} 項未顯示</div>`:''):'<div class="mut">目前沒有需要特別關注的項目 '+pxi('thumb',2,'color:var(--mut)')+'</div>')+`</div>`+
+   `<div class="card"><h2>需要關注</h2>`+(at.length?at.slice(0,10).map(ar).join('')+(at.length>10?`<div class="mut">還有 ${at.length-10} 項未顯示</div>`:''):rt.length?'':'<div class="mut">目前沒有需要特別關注的項目 '+pxi('thumb',2,'color:var(--mut)')+'</div>')+rtH+`</div>`+
    backupHTML();
 }
 function attInfo(m){const t=today(),f7=addDays(t,-6),f28=addDays(t,-27),D=[...new Set(m.logs.map(l=>l.d))].sort(),w=D.filter(d=>d>=f7&&d<=t).length,q=D.filter(d=>d>=f28&&d<=t).length;
@@ -755,9 +759,19 @@ function listHTML(){
    (members.length?(pins.length?lab(pxi('star',1.5,'color:#f2b01e;margin-right:6px')+'已釘選 '+pins.length+'/5')+pins.map(card).join('')+(rest.length?lab('其他會員'):''):'')+rest.map(card).join(''):'<div class="card mut">還沒有會員，按右上角「＋ 新增」建立第一位。</div>');
 }
 
+/* 會員資料：姓名、目標、傷痛史、性別年齡都可以修改 */
+const mHead=m=>`<div style="display:flex;align-items:center;gap:10px;margin:8px 0"><div class="av g${attInfo(m).tier}" style="flex:0 0 44px">${esc((m.name||'?').slice(0,1))}</div><div style="flex:1;min-width:0"><h1 style="margin:0;overflow-wrap:anywhere">${esc(m.name)}</h1><div class="mut">${[m.sex?esc(m.sex):'',m.age?esc(m.age)+'歲':'',esc(m.goal)].filter(Boolean).join('｜')}</div></div><button style="flex:0 0 auto;width:auto;font-size:14px;padding:6px 12px" onclick="mEdit()">✎ 資料</button></div>${m.injury?`<div class="warn" style="white-space:pre-line;overflow-wrap:anywhere;margin:0 2px 6px;font-weight:600">傷痛／注意：${esc(m.injury)}</div>`:''}`;
+function mEdit(){const m=cur();if(!m)return;
+  mod(`<div class="mb"><div class="mc" role="dialog" aria-label="編輯會員資料" style="max-width:480px;box-sizing:border-box"><h2>編輯會員資料</h2><label class="mut" for="emn">姓名或代號</label><input id="emn" value="${esc(m.name)}" autocomplete="off"><div class="mut">和手機行事曆的名字一樣，才會自動連結。</div><label class="mut" for="emi" style="display:block;margin-top:10px">傷痛史／注意事項</label><textarea id="emi" rows="4" placeholder="例如：右膝半月板 2023 開刀，深蹲不超過 90 度">${esc(m.injury||'')}</textarea><label class="mut" for="emg" style="display:block;margin-top:10px">主要目標</label><input id="emg" value="${esc(m.goal||'')}" autocomplete="off"><div class="row"><select id="ems" aria-label="性別"><option value="">性別</option><option ${m.sex=='男'?'selected':''}>男</option><option ${m.sex=='女'?'selected':''}>女</option></select><input id="ema" type="number" inputmode="numeric" placeholder="年齡" aria-label="年齡" value="${esc(m.age||'')}"></div><div id="emr" class="warn"></div><div class="row"><button onclick="closeImp()">取消</button><button class="pri" onclick="mSave()">儲存</button></div></div></div>`)}
+/* 不重畫整頁：評估表填到一半時改傷痛史，已填的內容才不會不見 */
+async function mSave(){const e=$('#emr'),name=V('emn').trim(),raw=V('ema').trim(),age=num(raw);if(!name){e.textContent='請輸入姓名或代號。';return}if(raw&&(age==null||age<1||age>120)){e.textContent='年齡請填 1 到 120。';return}
+  const m=clone(cur());Object.assign(m,{name,goal:V('emg').trim(),injury:V('emi').trim(),sex:V('ems'),age});m.updatedAt=Date.now();
+  noDraw=true;try{await store.save(m)}catch(x){e.textContent='儲存失敗，請再試一次。';return}finally{noDraw=false}
+  closeImp();const h=$('#mhd');if(h)h.innerHTML=mHead(m);const s=$('#ps'),a=$('#pa');if(s)s.value=m.sex||'';if(a)a.value=m.age||''}
+let noDraw=false;
 function memberHTML(){
   const m=cur();if(!m){view={p:'list',tab:0};return listHTML()}
-  let h=`<div class="row" style="align-items:center"><button style="flex:0 0 auto" onclick="go('list')">← 返回</button><button style="flex:0 0 auto" onclick="go('r','${m.id}')">會員視圖</button></div><div class="row" style="align-items:center"><div class="av g${attInfo(m).tier}" style="flex:0 0 44px">${esc((m.name||'?').slice(0,1))}</div><div><h1 style="margin:0">${esc(m.name)}</h1><div class="mut">${m.sex?esc(m.sex)+(m.age?'｜'+esc(m.age)+'歲':'')+'｜':''}${esc(m.goal)}${m.injury?'｜傷痛：'+esc(m.injury):''}</div></div></div>`;
+  let h=`<div class="row" style="align-items:center"><button style="flex:0 0 auto" onclick="go('list')">← 返回</button><button style="flex:0 0 auto" onclick="go('r','${m.id}')">會員視圖</button></div><div id="mhd">${mHead(m)}</div>`;
   if(view.tab==0){
     h+=`<div class="card"><h2>目標進度</h2>`+(m.goals.length?m.goals.map(g=>view.ge===g.id?gEdit(g):`<div style="margin:10px 0"><div class="split"><b>${esc(g.name)}</b><span class="mut">${esc(g.start)}→${esc(g.cur)}→${esc(g.target)}${esc(g.unit)}${g.due?'（'+esc(g.due)+'前）':''} <span class="x" style="padding:0 10px;font-size:20px" onclick="view.ge='${g.id}';render()">✎</span><span class="x" style="padding:0 6px;font-size:20px" onclick="askDelGoal('${g.id}')">✕</span></span></div>`+
       `<div class="bar"><i style="width:${pct(g)*100}%"></i></div><div class="row" style="align-items:center"><div><b>${Math.round(pct(g)*100)}%</b></div><input id="c${g.id}" type="number" step="any" placeholder="目前值"><button onclick="setCur('${g.id}')">更新</button></div></div>`).join(''):'<div class="mut">還沒有目標</div>')+
