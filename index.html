@@ -468,6 +468,18 @@ function unrec(i){view.le=null;
   const m=cur(),d=tdd(),x=((m.plan||{})[d]||[])[i],l=logOf(m,x);if(!x)return;
   if(l){view.dr=view.dr||{};view.dr[dk(d,i)]={b:sig(x),ex:l.ex,kg:l.kg==null?'':String(l.kg),sets:l.sets==null?'':String(l.sets),reps:l.reps==null?'':String(l.reps),rpe:l.rpe==null?'':String(l.rpe),note:l.note||'',sore:l.sore||'',pain:l.pain==null?'':String(l.pain)}}
   edit(view.id,mm=>{if(l)mm.logs=mm.logs.filter(q=>q.id!==l.id);delete mm.plan[d][i].lid})}
+/* 訓練頁最上面：依手機行事曆直接跳到同一天的下一位 */
+function nextOf(m,d){if(!pcal)return null;const mi=h=>{const [a,b]=String(h).split(':').map(Number);return a*60+b},ev=pcal.ev.filter(o=>o.d==d&&o.s).sort((a,b)=>mi(a.s)-mi(b.s)),
+  L=ev.flatMap(o=>pcWho(o.t).map(w=>({m:w,s:o.s}))),n=new Date(),now=n.getHours()*60+n.getMinutes(),own=L.map((x,i)=>x.m.id==m.id?i:-1).filter(i=>i>=0);let k;
+  /* 同一天有兩堂的會員，用已經開始的最後一堂來算下一位 */
+  if(own.length){const st=d==today()?own.filter(i=>mi(L[i].s)<=now+10):[];const c=st.length?st[st.length-1]:own[0];k=L.findIndex((x,i)=>i>c&&x.m.id!=m.id);if(k<0)return {end:1};
+    const un=ev.filter(o=>!pcWho(o.t).length&&mi(o.s)>=mi(L[c].s)&&mi(o.s)<=mi(L[k].s)).length;return {m:L[k].m,s:L[k].s,un}}
+  if(d!=today())return null;k=L.findIndex(x=>mi(x.s)>=now-10&&x.m.id!=m.id);return k<0?null:{m:L[k].m,s:L[k].s,un:0}}
+function nextBar(m){const d=tdd(),x=nextOf(m,d);if(!x)return '';if(x.end)return `<div class="mut" style="margin:6px 2px">${d==today()?'今天':'這天'}後面沒有其他會員的課了</div>`;
+  return `<button id="nxt" style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;margin:4px 0" onclick="goNext('${x.m.id}')"><span style="min-width:0;overflow-wrap:anywhere"><span class="mut">下一位</span>　<span class="tm">${esc(x.s)}</span>${esc(x.m.name)}</span><span aria-hidden="true">›</span></button>${x.un?`<div class="mut" style="margin:0 2px 4px">中間還有 ${x.un} 筆行程沒連結會員，可到首頁行事曆連結。</div>`:''}`}
+/* 填了但還沒按記錄的內容，離開就會不見，先問一次 */
+function goNext(id){const m=cur(),d=tdd(),n=((m.plan||{})[d]||[]).filter((x,i)=>!logOf(m,x)&&dget(d,i,x)).length,f=['lk','ls','lr','lp','lz','ln','lm'].some(k=>V(k).trim()),go=()=>openTrain(id,d);
+  if(n||f)ask('「'+m.name+'」還有'+(n?' '+n+' 個動作':'')+(n&&f?'和':'')+(f?'下方的新增動作':'')+'填了但沒按記錄，離開就不會保留。',go,'不保留，到下一位');else go()}
 function trainPlan(m){
   const d=tdd(),pl=(m.plan||{})[d]||[],dn=pl.filter(x=>logOf(m,x)).length,W=['日','一','二','三','四','五','六'];
   let h=`<div class="card"><div class="split" style="align-items:center"><h2 style="margin:0">${d==today()?'今日預排課表':'預排課表'}</h2><span class="mut">${pl.length?'已記錄 '+dn+' / '+pl.length:''}</span></div>`+
@@ -794,7 +806,7 @@ function memberHTML(){
   }else if(view.tab==3){
     h+=calHTML(m);
   }else if(view.tab==4){
-    h+=trainPlan(m)+msgCard(m)+`<div class="card"><h2>新增其他動作</h2><div class="mut">不在預排內的動作，或臨時加練時使用</div><div class="row"><input id="ld" type="date" value="${tdd()}" onchange="xPrev()"><select id="lx" aria-label="動作" onchange="xPrev()">${Object.entries(LIB).map(([p,l])=>`<optgroup label="${PNAME[p]}">${l.map(e=>`<option>${esc(e)}</option>`).join('')}</optgroup>`).join('')}<option>其他</option></select></div><input id="lo" placeholder="若選「其他」，請輸入動作名稱" oninput="xPrev()"><div id="pvx">${prevHTML(m,Object.values(LIB)[0][0],tdd(),'x')}</div><div class="row"><input id="lk" type="number" step="any" placeholder="kg"><input id="ls" type="number" placeholder="組"><input id="lr" type="number" placeholder="次"><input id="lp" type="number" placeholder="RPE"></div><div class="row"><input id="lz" placeholder="痠痛部位"><input id="ln" type="number" placeholder="痠痛0-10"></div><input id="lm" placeholder="備註"><div class="row"><button class="pri" onclick="addLog()">新增紀錄</button></div></div>`+
+    h+=nextBar(m)+trainPlan(m)+msgCard(m)+`<div class="card"><h2>新增其他動作</h2><div class="mut">不在預排內的動作，或臨時加練時使用</div><div class="row"><input id="ld" type="date" value="${tdd()}" onchange="xPrev()"><select id="lx" aria-label="動作" onchange="xPrev()">${Object.entries(LIB).map(([p,l])=>`<optgroup label="${PNAME[p]}">${l.map(e=>`<option>${esc(e)}</option>`).join('')}</optgroup>`).join('')}<option>其他</option></select></div><input id="lo" placeholder="若選「其他」，請輸入動作名稱" oninput="xPrev()"><div id="pvx">${prevHTML(m,Object.values(LIB)[0][0],tdd(),'x')}</div><div class="row"><input id="lk" type="number" step="any" placeholder="kg"><input id="ls" type="number" placeholder="組"><input id="lr" type="number" placeholder="次"><input id="lp" type="number" placeholder="RPE"></div><div class="row"><input id="lz" placeholder="痠痛部位"><input id="ln" type="number" placeholder="痠痛0-10"></div><input id="lm" placeholder="備註"><div class="row"><button class="pri" onclick="addLog()">新增紀錄</button></div></div>`+
      logsHTML(m);
   }else{
     h+=`<div class="card"><h2>目標導向訓練總結</h2><div class="mut">依目標進度、六大動作趨勢、能力雷達與出席，產生評語與接下來 4 週的建議訓練內容。</div><button class="pri" style="margin-top:8px" onclick="askAI('s')">產生訓練總結</button></div>`+
