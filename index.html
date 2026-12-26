@@ -137,6 +137,13 @@ details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 .phw canvas{width:100%;touch-action:none;display:block}
 .pha{font-size:40px;font-weight:800;line-height:1.1;text-align:center;margin:4px 0}
 .qol{margin:8px 0 0;padding-left:22px;line-height:1.75}.qba{display:flex;justify-content:center;align-items:center;gap:18px;margin:16px 0 6px;font-size:36px;font-weight:900}.qba small{display:block;font-size:14px;font-weight:500;color:var(--mut);text-align:center}.qba i{font-style:normal;color:var(--mut)}
+.pdb{position:fixed;inset:0;z-index:40;background:rgba(14,28,23,.18)}
+.pdk{position:fixed;z-index:41;left:0;right:0;bottom:0;margin:0 auto;max-width:460px;box-sizing:border-box;background:var(--card);border-radius:26px 26px 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 30px rgba(0,0,0,.22);touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.pdh{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}.pdh span{min-width:0;overflow-wrap:anywhere}.pdh button{flex:none;width:auto}
+.pdv{font-size:46px;font-weight:900;line-height:1.2;text-align:center;font-variant-numeric:tabular-nums;margin:2px auto 10px;width:fit-content;min-width:80px;border-radius:12px;padding:0 14px}.pdv.sel{background:var(--bd)}
+.pdg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.pdg.two{grid-template-columns:1fr 1fr}.pdg button{min-height:52px;font-size:22px;font-weight:700;border-radius:16px;touch-action:manipulation}.pdg.two button{font-size:17px}
+input.pdon{outline:2px solid var(--ac);outline-offset:-1px}
+body:has(input:focus:not([readonly]),textarea:focus) .nav{display:none}
 .mc ol.phl{margin:0;padding-left:22px;line-height:1.75}
 </style>
 </head>
@@ -163,30 +170,56 @@ const nrm=(k,ref,m)=>{const c=cutOf(k,m);return c?'正常 '+c[0]+'° 以上':'�
 const QK=[['shf','肩屈曲'],['hir','髖內旋']],QS=['正常','偏緊','明顯受限'],qN=c=>(c.endsWith('L')?'左':'右')+QK.find(x=>x[0]==c.slice(0,-1))[1];
 const QH={shf:['背靠牆站，下背和手背盡量貼牆','手臂沿著牆往上滑到底，停 2 秒，吐氣','慢慢放下，做 10 下，不要拱腰'],hir:['坐在地上，兩膝彎 90 度，腳打開比髖寬','兩膝一起慢慢往一邊倒，停 2 秒，再換邊','每邊 8 下，屁股盡量不要離地']};
 const qRef=(k,m)=>romFor(m).find(x=>x[1]==k)[2],qSt=(c,v,m)=>rs(v,0,c.slice(0,-1),m);
-const qNew=()=>{view.as=2;view.q={a:{},b:null,pick:null};render();scrollTo(0,0)};
+const qNew=()=>{view.as=2;view.q={a:{},b:null,pick:null,sw:[0,0,0]};render();scrollTo(0,0)};
 // 最緊的一項：跟各自的正常界線比，差最多的
 const qAuto=(q,m)=>Object.keys(q.a).sort((x,y)=>q.a[x]/cutOf(x.slice(0,-1),m)[0]-q.a[y]/cutOf(y.slice(0,-1),m)[0])[0];
 const qPick=(q,m)=>q.pick&&q.a[q.pick]!=null?q.pick:qAuto(q,m);
 const qInp=(id,c,v,m,fn,big)=>{const k=c.slice(0,-1),r=qRef(k,m),i=v==null?-1:qSt(c,v,m);return `<div><input id="${id}" type="number" step="any" inputmode="decimal" aria-label="${qN(c)}" placeholder="${big?'角度':c.endsWith('L')?'左':'右'}" value="${v==null?'':v}" style="text-align:center${i<0?'':';border-width:2px;border-color:'+ROMC[i]}" oninput="rc(this,${r},'${k}',cur());${fn}"><button type="button" class="phb" onclick="phOpen('${k}','${c.slice(-1)}',${r},'${id}')" aria-label="${qN(c)}，拍照量角度">拍照量</button></div>`};
-function quickForm(m){const q=view.q||(view.q={a:{},b:null,pick:null});
-  return `<div class="qkf"><div class="split" style="align-items:center;margin-top:6px"><div><h2 style="font-size:22px;margin:0">快速檢測</h2><div class="mut">拍 4 張，挑最緊的一項矯正，再量一次</div></div><button onclick="leave(()=>{view.as=0;view.q=null;render();scrollTo(0,0)})">取消</button></div>${m.sex&&m.age?'':'<div class="al">還沒填性別或年齡，先用比較寬的標準判斷。</div>'}<div class="g2"><div><div class="card"><h2>先量</h2>${QK.map(([k,n])=>`<div style="display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;align-items:center;margin-top:12px"><b style="font-size:16px">${n}<span class="mut" style="display:block;font-weight:400">${nrm(k,0,m)}</span></b>${['L','R'].map(x=>qInp('qa_'+k+x,k+x,q.a[k+x],m,`qA('${k+x}',this)`)).join('')}</div>`).join('')}<div class="mut" style="margin-top:12px">測的時候會痛就停下來，這項先不要測。</div></div></div><div id="qn">${qNext(m)}</div></div><button class="pri" style="margin-top:14px;min-height:56px;border-radius:28px" onclick="qSave()">儲存這次檢測</button><div id="qe" class="warn" role="status"></div></div>`}
+function quickForm(m){const q=view.q||(view.q={a:{},b:null,pick:null,sw:[0,0,0]});
+  return `<div class="qkf"><div class="split" style="align-items:center;margin-top:6px"><div><h2 style="font-size:22px;margin:0">快速檢測</h2><div class="mut">量 4 個角度，矯正最緊的一項，再帶 3 個動作</div></div><button style="flex:none;white-space:nowrap" onclick="leave(()=>{view.as=0;view.q=null;render();scrollTo(0,0)})">取消</button></div>${m.sex&&m.age?'':'<div class="al">還沒填性別或年齡，先用比較寬的標準判斷。</div>'}<div class="g2"><div><div class="card"><h2>先量</h2>${QK.map(([k,n])=>`<div style="display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;align-items:center;margin-top:12px"><b style="font-size:16px">${n}<span class="mut" style="display:block;font-weight:400">${nrm(k,0,m)}</span></b>${['L','R'].map(x=>qInp('qa_'+k+x,k+x,q.a[k+x],m,`qA('${k+x}',this)`)).join('')}</div>`).join('')}<div class="mut" style="margin-top:12px">測的時候會痛就停下來，這項先不要測。</div></div></div><div id="qn">${qNext(m)}</div></div><button class="pri" style="margin-top:14px;min-height:56px;border-radius:28px" onclick="qSave(1)">儲存，帶進今天的課</button><button style="width:100%;margin-top:10px;min-height:50px" onclick="qSave()">只儲存檢測</button><div id="qe" class="warn" role="status"></div></div>`}
 function qNext(m){const q=view.q,c=qPick(q,m);if(!c)return '';const v=q.a[c],i=qSt(c,v,m),k=c.slice(0,-1),ks=Object.keys(q.a);
-  return `<div class="card"><h2>${i?'先處理':'最接近界線的是'}：${qN(c)}</h2><div><b style="font-size:26px;color:${ROMC[i]}">${v}°</b>　${QS[i]}</div>${i?'':'<div class="mut">量到的都在正常範圍，可以不用矯正，直接儲存。</div>'}${ks.length>1?`<div class="mut" style="margin-top:12px">想改做別項：</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">${ks.map(x=>`<button class="${x==c?'pri':''}" style="width:auto" aria-pressed="${x==c}" onclick="qSel('${x}')">${qN(x)}</button>`).join('')}</div>`:''}<div class="card" style="background:var(--bg);margin-bottom:0"><b>${esc(FIXM[k])}</b><ol class="qol">${QH[k].map(t=>`<li>${t}</li>`).join('')}</ol></div></div><div class="card"><h2>矯正後再量：${qN(c)}</h2>${qInp('qb',c,q.b,m,'qB(this)',1)}<div class="mut" style="margin-top:8px">拍的位置和距離跟第一次一樣，才比得出來。</div><div id="qr">${qRes(q.a[c],q.b)}</div></div>`}
+  return `<div class="card"><h2>${i?'先處理':'最接近界線的是'}：${qN(c)}</h2><div><b style="font-size:26px;color:${ROMC[i]}">${v}°</b>　${QS[i]}</div>${i?'':'<div class="mut">量到的都在正常範圍，可以不用矯正，直接帶動作。</div>'}${ks.length>1?`<div class="mut" style="margin-top:12px">想改做別項：</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">${ks.map(x=>`<button class="${x==c?'pri':''}" style="width:auto" aria-pressed="${x==c}" onclick="qSel('${x}')">${qN(x)}</button>`).join('')}</div>`:''}<div class="card" style="background:var(--bg);margin-bottom:0"><b>${esc(FIXM[k])}</b><ol class="qol">${QH[k].map(t=>`<li>${t}</li>`).join('')}</ol></div></div><div class="card"><h2>矯正後再量：${qN(c)}</h2>${qInp('qb',c,q.b,m,'qB(this)',1)}<div class="mut" style="margin-top:8px">拍的位置和距離跟第一次一樣，才比得出來。</div><div id="qr">${qRes(q.a[c],q.b)}</div></div>${qMvCard(m,c)}`}
 // 手機量髖內旋約要差 10 度才超過測量誤差（Miyachi 等 2022，doi 10.18999/nagjms.84.1.7）
 const qMsg=d=>d>=10?'超過一般的測量誤差，可以跟會員說角度有進步。':d>0?'這個差距可能只是測量誤差。問會員動起來有沒有比較順，比講數字更準。':'角度沒有變大。問會員感覺，或換另一項試試。';
-const qRes=(a,b)=>b==null||a==null?'':`<div class="qba"><span>${a}°<small>矯正前</small></span><i>→</i><span>${b}°<small>矯正後</small></span></div><div style="text-align:center"><b>${b-a>0?'多了 '+Math.round(b-a)+'°':b-a<0?'少了 '+Math.round(a-b)+'°':'沒有變化'}</b><div class="mut">${qMsg(b-a)}</div></div>`;
+const qRes=(a,b,la='矯正前',lb='矯正後',x='')=>b==null||a==null?'':`<div class="qba"><span>${a}°<small>${la}</small></span><i>→</i><span>${b}°<small>${lb}</small></span></div><div style="text-align:center"><b>${b-a>0?'多了 '+Math.round(b-a)+'°':b-a<0?'少了 '+Math.round(a-b)+'°':'沒有變化'}</b><div class="mut">${qMsg(b-a)}${x}</div></div>`;
 function qA(c,e){const q=view.q,m=cur(),v=num(e.value),o=qPick(q,m);if(v==null)delete q.a[c];else q.a[c]=v;if(qPick(q,m)!=o)q.b=null;$('#qn').innerHTML=qNext(m)}
 function qB(e){view.q.b=num(e.value);$('#qr').innerHTML=qRes(view.q.a[qPick(view.q,cur())],view.q.b)}
 function qSel(c){view.q.pick=c;view.q.b=null;$('#qn').innerHTML=qNext(cur())}
-function qSave(){const q=view.q,m=cur();if(!Object.keys(q.a).length){$('#qe').textContent='至少量一個角度才能儲存。';return}
-  const r={d:today(),ts:Date.now(),a:q.a,pick:qPick(q,m)};if(q.b!=null)r.b=q.b;view.as=0;view.q=null;edit(view.id,m=>{(m.quick=m.quick||[]).push(r)});scrollTo(0,0)}
+function qSave(go){const q=view.q,m=cur();if(!Object.keys(q.a).length){$('#qe').textContent='至少量一個角度才能儲存。';return}
+  const pick=qPick(q,m),r={d:today(),ts:Date.now(),a:q.a,pick},mv=go?qMoves(m,pick,q.sw).filter(Boolean):[];if(q.b!=null)r.b=q.b;if(mv.length)r.mv=mv.map(x=>x.ex);view.as=0;view.q=null;
+  edit(view.id,m=>{(m.quick=m.quick||[]).push(r);if(!mv.length)return;if(!m.plan||Array.isArray(m.plan))m.plan={};const P=m.plan[r.d]=m.plan[r.d]||[];
+    mv.forEach(x=>{if(P.some(y=>y.ex==x.ex))return;const l=m.logs.filter(l=>l.ex==x.ex&&l.kg!=null).sort((a,b)=>a.d<b.d?-1:1).pop();P.push({ex:x.ex,kg:l?l.kg:null,sets:2,reps:x.reps,note:''})})});
+  if(go)openTrain(view.id,r.d);else scrollTo(0,0)}
+/* ----- 建議帶的動作：1 用到剛矯正的部位　2 跟目標有關　3 容易上手。no＝會直接用到的舊傷部位 ----- */
+const QX={'高腳杯深蹲':{no:'kb',w:'深蹲會用到髖關節的活動度'},'箱式深蹲':{no:'k',w:'有箱子當目標，新手比較敢坐下去'},'分腿蹲':{no:'k',w:'左右分開練，容易感覺到兩邊差異'},'臀橋':{no:'',w:'躺著做，腰和膝的負擔小'},'羅馬尼亞硬舉':{no:'b',w:'練臀和腿後側，學會用髖出力'},
+ '地雷管推舉':{no:'sw',w:'斜著往上推，肩膀不用舉到最高'},'啞鈴肩推':{no:'sw',w:'用到剛打開的肩膀角度'},'反握下拉':{no:'s',w:'手舉高再往下拉，用到肩膀活動度'},'坐姿划船':{no:'b',w:'練背，很容易感覺到背在出力'},'胸靠划船':{no:'',w:'胸口有支撐，練背時腰比較輕鬆'},'啞鈴臥推':{no:'sw',w:'練胸和手臂，動作好學'},
+ '農夫走路':{no:'bw',w:'好學，做完很有成就感',reps:'30 秒'},'死蟲':{no:'',w:'躺著練核心，安全好上手',reps:'每邊 8'},'鳥狗式':{no:'kw',w:'練核心穩定，不用器材',reps:'每邊 8'}};
+const QINJ={s:/肩|旋轉肌/,k:/膝|髕|半月|十字/,b:/腰|下背|椎間盤|坐骨|脊椎/,w:/腕|肘|手指/},QUSE={hir:['高腳杯深蹲','箱式深蹲','分腿蹲','臀橋'],shf:['地雷管推舉','反握下拉','啞鈴肩推','胸靠划船']},
+ QGOAL=[[/背|體態|駝|圓肩|姿勢/,['坐姿划船','胸靠划船','反握下拉']],[/臀|腿|下半身|下肢/,['羅馬尼亞硬舉','臀橋','分腿蹲']],[/胸|手臂|上半身|上肢/,['啞鈴臥推','坐姿划船','胸靠划船']]],
+ QANY={hir:['坐姿划船','胸靠划船','啞鈴臥推'],shf:['高腳杯深蹲','羅馬尼亞硬舉','臀橋']},QEASY=['農夫走路','死蟲','臀橋','鳥狗式'];
+const qInj=m=>Object.keys(QINJ).filter(k=>QINJ[k].test(m.injury||''));
+function qMoves(m,c,sw){const k=c.slice(0,-1),bad=qInj(m),g=QGOAL.find(x=>x[0].test(m.goal||'')),used=[];
+  return [QUSE[k],g?[...g[1],...QANY[k]]:QANY[k],QEASY].map((L,i)=>{const C=[...new Set(L)].filter(e=>!used.includes(e)&&!bad.some(b=>QX[e].no.includes(b)));if(!C.length)return null;
+    const ex=C[(sw[i]||0)%C.length];used.push(ex);return {ex,n:C.length,reps:QX[ex].reps||'10',w:QX[ex].w,t:i==0?'用到剛才檢測的部位':i==1?(g?'跟他的目標有關':'練到全身'):'最後一個，容易上手'}})}
+function qMvCard(m,c){const inj=String(m.injury||'').trim(),h=inj&&!/^(無|沒有|没有)/.test(inj);
+  return `<div class="card"><h2>接著帶這 3 個動作</h2>${h?`<div class="al">注意：${esc(inj)}。${qInj(m).length?'已經避開會直接用到這裡的動作，':''}帶之前還是要你自己確認。</div>`:''}${qMoves(m,c,view.q.sw).map((x,i)=>x?`<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid var(--bd)"><div style="min-width:0"><div class="mut">${x.t}</div><b style="font-size:18px">${esc(x.ex)}</b>　2 組 × ${esc(x.reps)}${/^\d+$/.test(x.reps)?' 下':''}<div class="mut">${x.w}</div></div>${x.n>1?`<button style="width:auto;flex:none" onclick="qSwap(${i})" aria-label="${esc(x.ex)}，換一個動作">換一個</button>`:''}</div>`:'').join('')}<div class="mut" style="margin-top:8px">做到還能再做 3 下左右就停，不要做到沒力。會痛就換動作。</div></div>`}
+function qSwap(i){view.q.sw[i]++;$('#qn').innerHTML=qNext(cur())}
+/* ----- 帶完再量一次：存成同一筆的 c ----- */
+const qTodo=m=>{const q=qLast(m);return q&&q.d==today()&&q.c==null&&q.pick&&q.a[q.pick]!=null?q:null};
+const qAgain=(id,ts)=>leave(()=>{view={p:'m',id,tab:2,as:3,qt:ts,qc:null};render();scrollTo(0,0)});
+const qBar=m=>{const q=tdd()==today()?qTodo(m):null;return q?`<button class="am" onclick="qAgain('${m.id}',${Number(q.ts)})"><span><b>帶完再量一次</b><span style="display:block">${qN(q.pick)}，上課前 ${Number(q.a[q.pick])}°</span></span><b style="flex:none">去量</b></button>`:''};
+const qEnd=(r,v)=>qRes(r.a[r.pick],v,'上課前','帶完動作','<br>這是剛練完的變化，要持續練才留得住。');
+function qAgainForm(m){const r=(m.quick||[]).find(x=>x.ts==view.qt);if(!r){view.as=0;return assessHTML(m)}
+  return `<div class="split" style="align-items:center;margin-top:6px"><div><h2 style="font-size:22px;margin:0">帶完再量一次</h2><div class="mut">只量 ${qN(r.pick)}，跟上課前同一個位置拍</div></div><button style="flex:none;white-space:nowrap" onclick="leave(()=>{view.as=0;render();scrollTo(0,0)})">取消</button></div><div class="card"><h2>${qN(r.pick)}</h2>${qInp('qc',r.pick,view.qc,m,'qC(this)',1)}<div id="qcr">${qEnd(r,view.qc)}</div></div><button class="pri" style="margin-top:14px;min-height:56px;border-radius:28px" onclick="qcSave()">儲存</button><div id="qe" class="warn" role="status"></div>`}
+function qC(e){view.qc=num(e.value);$('#qcr').innerHTML=qEnd(cur().quick.find(x=>x.ts==view.qt),view.qc)}
+function qcSave(){const v=view.qc,t=view.qt;if(v==null){$('#qe').textContent='先量角度才能儲存。';return}view.as=0;view.qc=null;edit(view.id,m=>{m.quick.find(x=>x.ts==t).c=v});scrollTo(0,0)}
 const qDel=ts=>ask('確定刪除這筆快速檢測？',()=>edit(view.id,m=>{m.quick=(m.quick||[]).filter(x=>x.ts!=ts)}));
 function quickCard(m){const L=(m.quick||[]).slice().reverse();if(!L.length)return '';const n=view.qall?L.length:3;
-  return `<div class="card"><h2>快速檢測</h2>${L.slice(0,n).map(r=>`<div style="padding:10px 0;border-top:1px solid var(--bd)"><div class="split" style="align-items:center"><b>${esc(r.d)}</b><button class="txt warn" onclick="qDel(${Number(r.ts)})">刪除</button></div>${QK.map(([k,t])=>['L','R'].some(x=>r.a[k+x]!=null)?`<div>${t}　${['L','R'].map(x=>r.a[k+x]==null?'':`${x=='L'?'左':'右'} <b style="color:${ROMC[qSt(k+x,r.a[k+x],m)]}">${Number(r.a[k+x])}°</b>`).filter(Boolean).join('　')}</div>`:'').join('')}${r.b!=null?`<div class="mut">${qN(r.pick)}矯正後 ${Number(r.a[r.pick])}° → <b>${Number(r.b)}°</b></div>`:''}</div>`).join('')}${L.length>3?`<button style="width:100%;margin-top:8px" onclick="view.qall=!view.qall;render()">${view.qall?'只顯示最近 3 筆':'顯示全部 '+L.length+' 筆'}</button>`:''}</div>`}
+  return `<div class="card"><h2>快速檢測</h2>${L.slice(0,n).map(r=>`<div style="padding:10px 0;border-top:1px solid var(--bd)"><div class="split" style="align-items:center"><b>${esc(r.d)}</b><button class="txt warn" onclick="qDel(${Number(r.ts)})">刪除</button></div>${QK.map(([k,t])=>['L','R'].some(x=>r.a[k+x]!=null)?`<div>${t}　${['L','R'].map(x=>r.a[k+x]==null?'':`${x=='L'?'左':'右'} <b style="color:${ROMC[qSt(k+x,r.a[k+x],m)]}">${Number(r.a[k+x])}°</b>`).filter(Boolean).join('　')}</div>`:'').join('')}${r.b!=null?`<div class="mut">${qN(r.pick)}矯正後 ${Number(r.a[r.pick])}° → <b>${Number(r.b)}°</b></div>`:''}${r.c!=null?`<div class="mut">${qN(r.pick)}帶完動作 ${Number(r.a[r.pick])}° → <b>${Number(r.c)}°</b></div>`:''}${Array.isArray(r.mv)&&r.mv.length?`<div class="mut">安排的動作：${esc(r.mv.join('、'))}</div>`:''}${r.d==today()&&r.pick&&r.a[r.pick]!=null?`<button style="width:100%;margin-top:8px" onclick="qAgain('${m.id}',${Number(r.ts)})">${r.c==null?'帶完再量一次':'重新量'}</button>`:''}</div>`).join('')}${L.length>3?`<button style="width:100%;margin-top:8px" onclick="view.qall=!view.qall;render()">${view.qall?'只顯示最近 3 筆':'顯示全部 '+L.length+' 筆'}</button>`:''}</div>`}
 const qLast=m=>(m.quick||[])[(m.quick||[]).length-1];
 // 給課表建議用：最新評估，加上同一天或更新的快速檢測
 function qMix(m){const t=m.tests[m.tests.length-1],q=qLast(m);if(!q||(t&&t.d>q.d))return t;return t?{...t,rom:{...t.rom,...q.a}}:{d:q.d,s:{},post:{},rom:q.a}}
-const quickSum=m=>{const q=qLast(m);return q?`\n【快速檢測 ${q.d}】`+Object.keys(q.a).map(c=>`${qN(c)}${q.a[c]}°(${QS[qSt(c,q.a[c],m)]})`).join('、')+(q.b!=null?`；${qN(q.pick)}矯正後${q.b}°`:''):''};
+const quickSum=m=>{const q=qLast(m);return q?`\n【快速檢測 ${q.d}】`+Object.keys(q.a).map(c=>`${qN(c)}${q.a[c]}°(${QS[qSt(c,q.a[c],m)]})`).join('、')+(q.b!=null?`；${qN(q.pick)}矯正後${q.b}°`:'')+(q.c!=null?`；帶完動作後${q.c}°`:''):''};
 const ROMC=['var(--ok)','var(--ac2)','var(--warn)'];
 function mobS(t,m){const a=[];romFor(m).forEach(([n,k,ref])=>['L','R'].forEach(x=>{const v=t&&t.rom&&t.rom[k+x];if(v!=null)a.push(cl(v/ref*100))}));return avg(a)}
 function rc(el,ref,k,m){const v=num(el.value);el.style.borderColor=v==null?'':ROMC[rs(v,ref,k,m)];el.style.borderWidth=v==null?'':'2px'}
@@ -857,6 +890,7 @@ const WD=['日','一','二','三','四','五','六'],wdOf=d=>WD[new Date(d+'T00:
 function dirty(){const m=cur();if(view.p!='m'||!m)return '';
   if(view.tab==4){const d=tdd(),n=((m.plan||{})[d]||[]).filter((x,i)=>!logOf(m,x)&&drOn(d,i,x)).length,f=['lk','ls','lr','lp','lz','ln','lm'].some(k=>{const e=$('#'+k);return e&&e.value.trim()});
     return n||f?'「'+m.name+'」還有'+(n?' '+n+' 個動作':'')+(n&&f?'和':'')+(f?'臨時加的動作':'')+'填了但沒按記錄，離開就不會保留。':''}
+  if(view.tab==2&&view.as==3)return view.qc!=null?'量好的角度還沒儲存，離開就不會保留。':'';
   if(view.tab==2&&view.as==2)return view.q&&Object.keys(view.q.a).length?'快速檢測還沒儲存，離開就不會保留。':'';
   if(view.tab==2&&view.as)return [...document.querySelectorAll('.asf input,.asf select:not(#stage)')].some(e=>e.value)?'評估表填到一半還沒儲存，離開就不會保留。':'';
   return ''}
@@ -988,7 +1022,7 @@ function memberHTML(){
   const m=cur();if(!m){view={p:'list',tab:0};return listHTML()}
   const t=view.tab;if(t==5)return aiHTML(m);if(t==6)return histHTML(m);
   const h=`<div id="mhd">${mHead(m)}</div>`;
-  if(t==4)return h+trainHTML(m);
+  if(t==4)return h+trainHTML(m)+qBar(m);
   return h+(view.as?'':segH(t,TABS))+(t==0?progHTML(m):t==2?assessHTML(m):calHTML(m))}
 /* ===== 課表 ===== */
 const calSel=d=>{view.sd=d;view.cm=d.slice(0,7);view.rg=0;view.pe=null;view.pa=0;view.msg='';render()};
@@ -1097,7 +1131,7 @@ function logsHTML(m){
   const g={};m.logs.forEach((l,i)=>(g[l.d]=g[l.d]||[]).push([l,i]));const all=Object.keys(g).sort().reverse(),ks=all.slice(0,view.lall?9999:20);
   return ks.length?ks.map(d=>`<div class="card" style="padding-bottom:6px"><div class="split"><h2 style="margin:0">${d.slice(0,4)==today().slice(0,4)?'':d.slice(0,4)+' 年 '}${mdl(d)}，星期${wdOf(d)}</h2><span class="mut">${g[d].length} 個動作</span></div>`+g[d].map(([l,i])=>view.le===i&&view.lw=='r'?logEditHTML(m,i):`<div class="li"><span><b style="font-size:16px">${esc(l.ex)}</b><span class="mut">${esc(logTxt(l))}${l.note?'　'+esc(l.note):''}</span>${l.sore?`<span class="mut warn">${esc(l.sore)}${l.pain!=null?' '+esc(l.pain)+'/10':''}</span>`:''}</span><button class="txt" style="flex:none" onclick="editLog(${i},'r')">修改</button></div>`).join('')+`</div>`).join('')+(all.length>20?`<button style="width:100%" onclick="view.lall=!view.lall;render()">${view.lall?'只看最近 20 天':'看更早的紀錄，共 '+all.length+' 天'}</button>`:''):'<div class="card">還沒有上課紀錄。</div>'}
 /* ===== 評估 ===== */
-function assessHTML(m){if(view.as==2)return quickForm(m);if(view.as)return assessForm(m);
+function assessHTML(m){if(view.as==2)return quickForm(m);if(view.as==3)return qAgainForm(m);if(view.as)return assessForm(m);
   const t=m.tests[m.tests.length-1],btn=`<button class="pri" style="min-height:54px;border-radius:27px;margin:12px 0 0" onclick="qNew()">快速檢測</button><button style="width:100%;min-height:50px;margin:10px 0 12px" onclick="view.as=1;render();scrollTo(0,0)">新增完整評估</button>`;
   if(!t)return `<div class="card"><h2>還沒有完整評估</h2><div>時間不多就做快速檢測，只量肩膀和髖關節。</div>${btn}</div>${quickCard(m)}`;
   const w=[];romFor(m).forEach(([n,k,ref])=>['L','R'].forEach(x=>{const v=t.rom&&t.rom[k+x];if(v!=null&&rs(v,ref,k,m)>0)w.push([rs(v,ref,k,m),(x=='L'?'左':'右')+n+' '+v+'°，'+nrm(k,ref,m)])}));MOVES.forEach(([n,k,two])=>(two?[k+'L',k+'R']:[k]).forEach(x=>{const v=t.s[x];if(v!=null&&v<=1)w.push([2,n+(two?(x.endsWith('L')?'左':'右'):'')+(v==0?' 會痛':' '+v+' 分')])}));w.sort((a,b)=>b[0]-a[0]);
@@ -1243,7 +1277,7 @@ function drOn(d,i,x){const r=dget(d,i,x);if(!r)return false;const f=dflt(x),n=v=
 (function(){
   const ind=document.createElement('div');ind.id='ptr';ind.textContent='↓ 下拉重新整理';document.body.appendChild(ind);
   const T=90;let y0=null,pull=0;
-  const busy=()=>document.querySelector('#modal .mb,#sheet .mb,#imod .mb');
+  const busy=()=>document.querySelector('#modal .mb,#sheet .mb,#imod .mb,#pad .pdk');
   const reset=()=>{ind.style.transition='';ind.style.transform='translate(-50%,-70px)';ind.style.opacity=0;y0=null;pull=0};
   addEventListener('touchstart',e=>{y0=(scrollY<=0&&e.touches.length==1&&!busy())?e.touches[0].clientY:null;pull=0},{passive:true});
   addEventListener('touchmove',e=>{if(y0==null)return;if(scrollY>0||busy()){reset();return}
@@ -1256,6 +1290,28 @@ function drOn(d,i,x){const r=dget(d,i,x);if(!r)return false;const f=dflt(x),n=v=
 setInterval(()=>{if(view.p=='home'&&!document.querySelector('#imod .mb')&&!document.querySelector('#modal .mb')&&!document.activeElement.matches('input,textarea,select'))render()},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&['home','cal'].includes(view.p)&&!document.querySelector('#imod .mb,#modal .mb'))render()});
 init();
+/* ===== 數字鍵盤：觸控裝置填數字時不叫出系統鍵盤，畫面就不會捲動 ===== */
+const PADQ='input[type=number],input[inputmode=decimal],input[inputmode=numeric],#er,#pre,#lr,input[id^=treps]',PADON=matchMedia('(pointer:coarse)').matches;
+let pdE=null,pdId='',pdV='',pdNew=true;
+const pdEl=()=>pdE&&pdE.isConnected?pdE:(pdE=pdId?document.getElementById(pdId):null);
+const pdTxt=e=>e.type!='number'&&!/^(decimal|numeric)$/.test(e.dataset.im||e.inputMode);
+const pdReady=()=>document.querySelectorAll(PADQ).forEach(e=>{if(e.dataset.pad)return;if(e.readOnly){e.dataset.pad='x';return}e.dataset.pad='1';e.readOnly=true;e.style.cursor='pointer'});
+const pdName=e=>{const l=e.closest('label'),t=l?[...l.childNodes].filter(n=>n.nodeType==3).map(n=>n.textContent).join('').trim():'',c=e.closest('.card'),x=c&&c.querySelector('#px,#ee,#lee,#lx,input[id^=te]');return [x&&x.value,e.getAttribute('aria-label')||t||e.placeholder].filter(Boolean).join('，')};
+function pdOpen(e){pdE=e;pdId=e.id;pdV=e.value;pdNew=true;let d=$('#pad');if(!d){d=document.createElement('div');d.id='pad';document.body.appendChild(d)}
+  document.querySelectorAll('.pdon').forEach(x=>x.classList.remove('pdon'));e.classList.add('pdon');if(document.activeElement)document.activeElement.blur();
+  const k=(t,v,l)=>`<button type="button" onclick="pdKey('${v||t}')"${l?` aria-label="${l}"`:''}>${t}</button>`;
+  d.innerHTML=`<div class="pdb" onclick="pdClose()"></div><div class="pdk" role="dialog" aria-label="數字鍵盤"><div class="pdh"><span>${esc(pdName(e))}</span><button type="button" class="txt" onclick="pdSys()">用鍵盤打字</button></div><div id="pdv" class="pdv" aria-live="polite"></div><div class="pdg">${[1,2,3,4,5,6,7,8,9].map(n=>k(n)).join('')}${pdTxt(e)?k('–'):k('.','.','小數點')}${k(0)}${k('⌫','del','刪一個字')}</div>${pdTxt(e)?`<div class="pdg two">${k('秒')}${k('每邊')}</div>`:''}<div class="pdg two"><button type="button" onclick="pdNext()">下一格</button><button type="button" class="pri" onclick="pdClose()">完成</button></div></div>`;pdShow()}
+const pdShow=()=>{const v=$('#pdv');if(v){v.textContent=pdV||'—';v.classList.toggle('sel',pdNew&&!!pdV)}};
+function pdKey(k){const e=pdEl();if(!e)return pdClose();
+  if(k=='del')pdV=pdV.slice(0,-1).trimEnd();else{if(pdNew)pdV='';if(k=='.'){if(pdV.includes('.'))k='';else if(!pdV)k='0.'}if(k=='秒'&&pdV)k=pdV.includes('秒')?'':' 秒';if(k=='每邊')k='每邊 ';if(k=='–'&&(!pdV||pdV.endsWith('–')))k='';if(pdV.length<12)pdV+=k}
+  pdNew=false;e.value=pdV.replace(/\.$/,'');e.dispatchEvent(new Event('input',{bubbles:true}));pdShow()}
+function pdClose(){const e=pdEl(),d=$('#pad');if(d)d.innerHTML='';document.querySelectorAll('.pdon').forEach(x=>x.classList.remove('pdon'));pdE=null;pdId='';if(e)e.dispatchEvent(new Event('change',{bubbles:true}))}
+function pdNext(){const e=pdEl();if(!e)return pdClose();const L=[...document.querySelectorAll('input[data-pad="1"]')].filter(x=>x.offsetParent&&(x.closest('.mc')==e.closest('.mc'))),n=L[L.indexOf(e)+1];pdClose();if(n&&n.isConnected){pdOpen(n);const r=n.getBoundingClientRect(),h=innerHeight-$('.pdk').offsetHeight-16;if(r.bottom>h||r.top<60)scrollBy(0,r.bottom-h*.6)}}
+// 需要打字時改回系統鍵盤，離開欄位後恢復
+function pdSys(){const e=pdEl();pdClose();if(!e)return;e.readOnly=false;e.focus();e.addEventListener('blur',()=>{e.readOnly=true},{once:true})}
+if(PADON){pdReady();new MutationObserver(pdReady).observe(document.body,{childList:true,subtree:true});
+  document.addEventListener('click',e=>{const t=e.target;if(t.matches&&t.matches('input[data-pad="1"]')&&t.readOnly&&!t.disabled)pdOpen(t)},true);
+  document.addEventListener('keydown',e=>{if(!pdE||!$('#pad .pdk'))return;const k=e.key;if(/^[0-9.]$/.test(k))pdKey(k);else if(k=='Backspace')pdKey('del');else if(k=='Enter'||k=='Escape')pdClose();else if(k=='Tab')pdNext();else return;e.preventDefault();e.stopImmediatePropagation()},true)}
 </script>
 </body>
 </html>
