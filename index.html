@@ -571,6 +571,10 @@ function soClear(i){dset(i,'sore','');dset(i,'pain','');view.so='';render()}
 const SIDE=/^(每邊|单边|單邊|每側|各)\s*/;
 const prn=v=>pn(String(v==null?'':v).trim().replace(SIDE,'').replace(/\s*(下|次)$/,'')),repT=l=>l.reps==null?'':(l.side?'每邊 ':'')+l.reps;
 const pn=v=>{v=String(v==null?'':v).trim();if(!v)return {ok:true,n:null};const g=v.match(/^(\d+(?:\.\d+)?)\s*(?:秒|s|sec|分鐘|分)?$/i);return g?{ok:true,n:parseFloat(g[1])}:{ok:false}};
+/* 上課頁刪除還沒記錄的動作：只從這天的課表拿掉，其他動作填到一半的數字要跟著往前移 */
+function delTr(i){const m=cur(),d=tdd(),x=((m.plan||{})[d]||[])[i];if(!x||logOf(m,x))return;const r=dget(d,i,x)||dflt(x);
+  ask('從這天的課表刪除「'+r.ex+'」？以前的紀錄不會動。',()=>{const o={};Object.entries(view.dr||{}).forEach(([k,v])=>{const p=k.lastIndexOf('|'),q=k.slice(0,p),n=Number(k.slice(p+1));if(q!=d||n<i)o[k]=v;else if(n>i)o[dk(d,n-1)]=v});
+    view.dr=o;view.ti=null;view.so='';view.tm=null;edit(view.id,m=>{m.plan[d].splice(i,1);if(!m.plan[d].length)delete m.plan[d]})})}
 function setTd(v){view.td=v||today();view.tm=null;view.ti=null;render()}
 function toTrain(){view.td=sd();view.tm=null;view.ti=null;tab(4)}
 const toPlan=()=>leave(toPlan0);
@@ -1097,7 +1101,7 @@ function trainPlan(m){
   let h=`<div class="pg" role="img" aria-label="${pl.length} 個動作完成 ${dn} 個">${pl.map(x=>`<i class="${logOf(m,x)?'y':''}"></i>`).join('')}</div>`+(done?`<div class="card lst">${done}</div>`:'');
   if(c>=0){const x=pl[c],r=dget(d,c,x)||dflt(x),ms=view.tm&&view.tm[0]==d&&view.tm[1]==c?`<div class="al" role="alert" style="margin:10px 0 0">${esc(view.tm[2])}</div>`:'',
      inp=(f,ph)=>`<label class="f">${ph}<input id="t${f}${c}" inputmode="${f=='reps'?'text':'decimal'}" value="${esc(r[f])}" oninput="dset(${c},'${f}',this.value)"></label>`;
-    h+=`<div class="card"><div class="split" style="align-items:center"><input id="te${c}" aria-label="動作" readonly onclick="pickEx('te${c}')" oninput="dset(${c},'ex',this.value)" value="${esc(r.ex)}" style="cursor:pointer;font-size:23px;font-weight:900;border:0;background:none;padding:0;text-overflow:ellipsis"><button class="txt" style="flex:none" onclick="pickEx('te${c}')">換動作</button></div><div id="pv${c}">${prevHTML(m,r.ex,d,c)}</div>`+
+    h+=`<div class="card"><div class="split" style="align-items:center"><input id="te${c}" aria-label="動作" readonly onclick="pickEx('te${c}')" oninput="dset(${c},'ex',this.value)" value="${esc(r.ex)}" style="cursor:pointer;font-size:23px;font-weight:900;border:0;background:none;padding:0;text-overflow:ellipsis"><button class="txt" style="flex:none" onclick="pickEx('te${c}')">換動作</button><button class="txt warn" style="flex:none;margin-left:8px" aria-label="刪除 ${esc(r.ex)}" onclick="delTr(${c})">刪除</button></div><div id="pv${c}">${prevHTML(m,r.ex,d,c)}</div>`+
      `<div class="kg"><button aria-label="減 2.5 公斤" onclick="addKg(${c},-2.5)">−2.5</button><label class="f" style="flex:1;text-align:center"><input id="tkg${c}" aria-label="公斤" inputmode="decimal" placeholder="—" value="${esc(r.kg)}" oninput="dset(${c},'kg',this.value)">公斤</label><button aria-label="加 2.5 公斤" onclick="addKg(${c},2.5)">+2.5</button></div>`+
      `<div class="n3">${inp('sets','組數')}${inp('reps','次數')}${inp('rpe','RPE')}</div><input aria-label="備註" placeholder="備註" value="${esc(r.note)}" oninput="dset(${c},'note',this.value)" style="margin-top:12px"><div style="display:flex;gap:10px;margin-top:12px">${soBtn(c,d,r)}<button class="key" style="flex:1 1 auto;width:auto;min-height:52px;border-radius:26px;font-size:17px" onclick="recPlan(${c})">記錄這個動作</button></div>${soHTML(c,d,r)}${ms}</div>`}
   else h+=`<div class="card" style="background:var(--so);color:var(--sot)"><b>${pl.length} 個動作都記錄完了</b><div>要傳下課訊息嗎？也可以再加動作。</div><button class="msg" style="margin-top:12px;width:100%" onclick="msgOpen()">下課訊息</button></div>`;
