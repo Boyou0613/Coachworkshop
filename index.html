@@ -404,7 +404,8 @@ const pct=g=>{const d=g.target-g.start;return d?Math.max(0,Math.min(1,(g.cur-g.s
 
 function addMember(){const n=V('nn').trim();if(!n){const e=$('#aerr');if(e)e.textContent='請輸入姓名或代號';return}
   const m={id:Date.now().toString(36),updatedAt:Date.now(),name:n,goal:V('ng').trim(),injury:V('ni').trim(),sex:V('ns'),age:num(V('na')),body:[],tests:[],logs:[],goals:[]};const nt=$('#nt');if(nt&&nt.checked!=txHas(n))m.trial=nt.checked?1:0;
-  members.push(m);Promise.resolve(store.save(m)).catch(()=>{});ok0();go('m',m.id)}
+  const ev=adEv;adEv='';members.push(m);Promise.resolve(store.save(m)).catch(()=>{});ok0();
+  if(ev){if(!pcWho(ev).includes(m)){const n={...plink,[ev]:[m.id]};plink=n;metaSet('phoneLinks',n).catch(()=>{})}return m.trial===0?go('m',m.id):txGo(m.id)}go('m',m.id)}
 function delMember(){const m=cur();if(!m)return;closeImp();ask('確定刪除「'+m.name+'」與所有資料？此動作無法復原。',()=>{store.del(view.id);view={p:'list',tab:0};render()})}
 
 function setCur(gid){const v=num(V('c'+gid));if(v==null)return;edit(view.id,m=>{m.goals.find(g=>g.id==gid).cur=v})}
@@ -998,6 +999,12 @@ const tab=t=>{const f=()=>{if(t==5&&view.tab!=5)view.pt=view.tab;view.tab=t;view
 const sideM=id=>leave(()=>{const t=view.p=='m'&&[0,2,3].includes(view.tab)?view.tab:3,s=view.sd,c=view.cm;view={p:'m',id,tab:t,sd:s,cm:c};issue='';life='';render();scrollTo(0,0)});
 const goNext=id=>{const d=tdd();leave(()=>openTrain(id,d),'不保留，換人')};
 const sideT=(id,d)=>{if(view.p=='m'&&view.tab==4&&view.id==id)return;leave(()=>openTrain(id,d),'不保留，換人')};
+/* 今天的體驗課：行事曆標題有「體驗」的都列出來；還沒加進會員的，按了先新增再開始 */
+const txDone=(m,d)=>(m.quick||[]).some(q=>q.d==d);
+function txToday(td,skip){return (pcal?pcal.ev:[]).map((e,i)=>({e,i,w:pcWho(e.t)})).filter(({e})=>e.d==td&&e.s&&isTx(e.t)&&!/取消|請假/.test(e.t)).flatMap(({e,i,w})=>w.length?w.filter(m=>m.id!=skip&&trialOn(m,td)&&!txDone(m,td)).map(m=>({e,i,m})):[{e,i,m:null}])}
+const txCard=L=>L.length?`<div class="card"><h2>今天的體驗課</h2>${L.map(({e,i,m})=>`<div class="li"><span><b>${esc(e.s)}　${esc(m?m.name:txName(e.t)||e.t)}</b><span class="mut">${m?'還沒做快速檢測':'還沒加進會員，按了先填基本資料'}</span></span><button class="key" style="flex:none;width:auto" onclick="${m?`txGo('${m.id}')`:`txNew(${i})`}">開始體驗</button></div>`).join('')}</div>`:'';
+let adEv='';
+function txNew(i){const t=pcal.ev[i].t;openAdd(txName(t));adEv=t}
 const txGo=id=>leave(()=>{view={p:'m',id,tab:2};qNew()});
 const openTrain=(id,d)=>{view={p:'m',id,tab:4,sd:d,td:d,cm:d.slice(0,7)};render();scrollTo(0,0)};
 const openDay=(id,d)=>{view={p:'m',id,tab:3,sd:d,cm:d.slice(0,7)};render();scrollTo(0,0)};
@@ -1063,7 +1070,7 @@ function homeHTML(){
   if(!members.length)return head('先加第一位會員')+`<div class="g2"><div>${hero0('歡迎使用','加好會員、更新行事曆，就能看到今天有誰來上課。',`<button class="go" onclick="openAdd()">新增會員</button>`)}</div><div class="card"><h2>接著做</h2><button class="li" onclick="go('cal')"><span><b>連接手機行事曆</b><span class="mut">設定一次就好</span></span><span class="g">設定</span></button><button class="li" onclick="go('bk')"><span><b>以前有備份檔</b><span class="mut">把舊資料放回來</span></span><span class="g">匯入</span></button><div class="mut" style="margin-top:8px">資料只存在這台裝置，不會上傳。</div></div></div>`;
   let wk=0,mo=0;members.forEach(m=>{const a=new Set(),b=new Set(m.logs.filter(l=>l.d.startsWith(ym)).map(l=>l.d));m.logs.forEach(l=>{if(l.d>=ws&&l.d<=we)a.add(l.d)});Object.keys(m.plan||{}).forEach(d=>{if(d>=ws&&d<=we)a.add(d)});wk+=a.size;mo+=b.size});
   const now=nowMin(),over=t=>t&&now>=(t.e?tmin(t.e):tmin(t.s)+60)+30,A=dayRows(td),L=A.filter(x=>!over(x[3])),doneN=A.length-L.length,N=nextMap(),
-    un=(pcal?pcal.ev:[]).filter(o=>o.d==td&&o.s&&!over(o)&&!pcWho(o.t).length).length,at=attList(N).all,age=bkAge();
+    un=(pcal?pcal.ev:[]).filter(o=>o.d==td&&o.s&&!over(o)&&!isTx(o.t)&&!pcWho(o.t).length).length,at=attList(N).all,age=bkAge();
   let h=head(L.length?'今天還有 '+L.length+' 堂課':doneN?'今天的課上完了':'今天沒有課');
   if(age==null||age>=7)h+=`<button class="am" onclick="go('bk')"><b>${age==null?'還沒有備份過':'已經 '+age+' 天沒有備份'}</b><b>現在備份</b></button>`;
   if(pcOld())h+=`<button class="am" onclick="go('cal')"><b>行事曆今天還沒更新</b><b>去更新</b></button>`;
@@ -1073,6 +1080,7 @@ function homeHTML(){
     a+=`<section class="hero"><div class="split s"><span>${!t?'今天':df>0?'下一堂':'上課中'}</span><span>${!t?'':df>0?(df>=60?Math.floor(df/60)+' 小時'+(df%60?' '+df%60+' 分':''):df+' 分鐘')+'後':t.e?'到 '+esc(t.e):''}</span></div><div class="n">${t?`<b>${esc(t.s)}</b>`:''}<span>${esc(m.name)}</span>${trTag(trialOn(m,td))}</div>${c?`<div class="c">${c}</div>`:''}<div class="split" style="align-items:center"><span class="s">${p.length?(n?'已記錄 '+n+' / '+p.length:'課表已排 '+p.length+' 個動作'):l.length?'已記錄 '+l.length+' 個動作':'還沒排課表'}</span>${trialOn(m,td)&&!l.length&&!(m.quick||[]).some(q=>q.d==td)?`<button class="go" onclick="txGo('${m.id}')">開始體驗</button>`:`<button class="go" onclick="openTrain('${m.id}','${td}')">${n||l.length?'繼續上課':'開始上課'}</button>`}</div></section>`;
     if(L.length>1)a+=`<div class="narrow">`+L.slice(1).map(([m,p,l,t])=>`<button class="tl" onclick="${p.length||l.length?`openTrain('${m.id}','${td}')`:`openDay('${m.id}','${td}')`}"><span class="h">${t?esc(t.s):''}</span><i><u class="${p.length||l.length?'':'o'}"></u></i><span style="min-width:0"><b style="overflow-wrap:anywhere">${esc(m.name)}</b><span class="mut" style="display:block${p.length||l.length?'':';color:var(--ac2)'}">${p.length?'已排 '+p.length+' 個動作':l.length?'已記錄 '+l.length+' 個動作':'還沒排課表'}</span>${careHTML(m)}</span>${p.length||l.length?ic('next',20,'color:var(--mut)'):'<span class="g" style="color:var(--ac2);font-weight:700">排課</span>'}</button>`).join('')+`</div>`}
   else a+=doneN?hero0('辛苦了！',doneN+' 堂課都結束了。',`<button class="go" onclick="openTrain('${A[A.length-1][0].id}','${td}')">看最後一堂的紀錄</button>`):hero0(pcal?'好好休息':'還沒有連接行事曆',pcal?'有漏掉的課嗎？更新行事曆就會出現。':'把手機行事曆的課匯進來，就能看到每天有誰來上課。',`<button class="go" onclick="go('cal')">${pcal?'更新行事曆':'連接手機行事曆'}</button>`);
+  a+=txCard(txToday(td,L.length&&!L[0][2].length?L[0][0].id:''));
   if(un)a+=`<button class="am" onclick="go('cal')"><span>今天有 ${un} 筆行程認不出是哪位會員</span><b>去選</b></button>`;
   const T=rmList(tm1),pl=members.filter(m=>((m.plan||{})[tm1]||[]).length&&!T.some(x=>x[0].id==m.id));
   if(T.length||pl.length){const s=T.filter(([m])=>rmd.sent[rmK(tm1,m.id)]).length;
@@ -1120,7 +1128,7 @@ function listHTML(){
 const TABS=[[3,'課表'],[0,'進度'],[2,'評估']];
 const segH=(on,L)=>`<div class="seg">${L.map(([k,t,f])=>`<button class="${on==k?'on':''}"${on==k?' aria-current="page"':''} onclick="${f||`tab(${k})`}">${t}</button>`).join('')}</div>`;
 const mSub=m=>[m.sex?esc(m.sex):'',m.age?esc(m.age)+' 歲':'',esc(m.goal)].filter(Boolean).join('　');
-const mHead=m=>{const tr=view.tab==4;return `<div class="hd" style="flex-wrap:wrap"><button class="ibt bk narrow" aria-label="${tr?'回到上課':'回到會員'}" onclick="nav('${tr?'home':'list'}')">${ic('back')}</button><div class="t" style="min-width:130px"><h1>${esc(m.name)}</h1><div class="mut">${trTag(trialNow(m))}${mSub(m)||'還沒填基本資料'}</div></div><div style="display:flex;gap:8px;flex:none"><button onclick="toAI('${tr?'a':'s'}')">問 AI</button><button class="lin" onclick="mEdit()">編輯</button>${tr?'':`<button class="key" onclick="leave(()=>openTrain('${m.id}',today()))">開始上課</button>`}</div></div>${m.hidden?`<div class="am split" style="align-items:center"><span>這位會員目前是隱藏的</span><button class="lin" onclick="unhide('${m.id}')">解除隱藏</button></div>`:''}${m.injury?`<div class="al">${esc(m.injury)}</div>`:''}`};
+const mHead=m=>{const tr=view.tab==4;return `<div class="hd" style="flex-wrap:wrap"><button class="ibt bk narrow" aria-label="${tr?'回到上課':'回到會員'}" onclick="nav('${tr?'home':'list'}')">${ic('back')}</button><div class="t" style="min-width:130px"><h1>${esc(m.name)}</h1><div class="mut">${trTag(trialNow(m))}${mSub(m)||'還沒填基本資料'}</div></div><div style="display:flex;gap:8px;flex:none"><button onclick="toAI('${tr?'a':'s'}')">問 AI</button><button class="lin" onclick="mEdit()">編輯</button>${tr||view.as?'':trialNow(m)&&!txDone(m,today())?`<button class="key" onclick="txGo('${m.id}')">開始體驗</button>`:`<button class="key" onclick="leave(()=>openTrain('${m.id}',today()))">開始上課</button>`}</div></div>${m.hidden?`<div class="am split" style="align-items:center"><span>這位會員目前是隱藏的</span><button class="lin" onclick="unhide('${m.id}')">解除隱藏</button></div>`:''}${m.injury?`<div class="al">${esc(m.injury)}</div>`:''}`};
 function memberHTML(){
   const m=cur();if(!m){view={p:'list',tab:0};return listHTML()}
   const t=view.tab;if(t==5)return aiHTML(m);if(t==6)return histHTML(m);
@@ -1629,7 +1637,7 @@ document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.matches&&e.t
   if(e.key=='Escape'){if(document.querySelector('#modal .mb'))ok0();else if(document.querySelector('#sheet .mb'))closePick();else{const b=document.querySelector('#imod .mb');if(b)b.click()}}});
 function logEditHTML(m,i){const l=m.logs[i],f=(id,v,t,nm)=>`<label class="f">${t}<input id="${id}" ${nm?'type="number" step="any" inputmode="decimal" ':''}value="${v==null?'':esc(v)}"></label>`;
   return `<div class="card" style="margin:10px 0;background:var(--bg)"><label class="f">動作<input id="lee" readonly onclick="pickEx('lee')" value="${esc(l.ex)}" style="cursor:pointer;font-weight:700"></label><label class="f" style="margin-top:10px">日期<input id="led" type="date" value="${esc(l.d)}"></label><div class="n3" style="grid-template-columns:repeat(4,1fr);margin:10px 0">${f('lek',l.kg,'公斤',1)}${f('les',l.sets,'組數',1)}${f('ler',repT(l),'次數')}${f('lep',l.rpe,'RPE',1)}</div><div class="row">${f('lez',l.sore,'不舒服的部位')}${f('len',l.pain,'程度 0 到 10',1)}</div>${f('lem',l.note,'備註')}<div id="ferr" class="warn"></div><div class="row"><button onclick="view.le=null;render()">取消</button><button class="pri" onclick="saveLog(${i})">儲存</button></div><button class="warn" style="width:100%" onclick="delLog(${i})">刪除這筆紀錄</button></div>`}
-function openAdd(nm=''){ntT=false;let d=$('#modal');if(!d){d=document.createElement('div');d.id='modal';document.body.appendChild(d)}
+function openAdd(nm=''){ntT=false;adEv='';let d=$('#modal');if(!d){d=document.createElement('div');d.id='modal';document.body.appendChild(d)}
   d.innerHTML=`<div class="mb" onclick="adOut()"><div class="mc" role="dialog" aria-label="新增會員" onclick="event.stopPropagation()"><h2>新增會員</h2><label class="f">姓名或代號<input id="nn" autocomplete="off" value="${esc(nm)}" oninput="ntAuto()"></label><div class="mut" style="margin:4px 0 10px">跟手機行事曆的名字一樣，才會自動認出來。</div><label class="f">傷痛史、注意事項<input id="ni" placeholder="例如：右膝半月板 2023 開刀"></label><label class="f" style="margin-top:10px">主要目標<input id="ng" placeholder="例如：減脂、深蹲 100 公斤"></label><div class="row"><label class="f">性別<select id="ns"><option value="">選擇</option><option>男</option><option>女</option></select></label><label class="f">年齡<input id="na" type="number" inputmode="numeric"></label></div>${trBox('nt',false,'','ntT=true')}<div id="aerr" class="warn"></div><div class="mut">只有姓名一定要填，其他之後再補。</div><div class="row"><button onclick="ok0()">取消</button><button class="pri" onclick="addMember()">新增</button></div></div></div>`;
   ntAuto();setTimeout(()=>{const e=$('#nn');if(e)e.focus()},50)}
 let adArm=false;
