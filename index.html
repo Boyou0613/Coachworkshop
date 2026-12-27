@@ -100,7 +100,7 @@ button.am{display:flex;width:100%;justify-content:space-between;align-items:cent
 .n3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.n3 input{text-align:center;font-size:20px;font-weight:700;padding:8px 4px}
 .pv{background:var(--bg);border-radius:14px;padding:8px 8px 8px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:15px;margin:8px 0}
 .pv button{border-radius:11px;min-height:44px;flex:none;padding:4px 14px;font-size:15px}
-.nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);background:var(--nv);border-top:1px solid var(--bd);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}
+.nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--nv);border-top:1px solid var(--bd);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}
 .nav button{background:none;color:var(--mut);font-size:13px;font-weight:500;padding:4px 0;min-height:52px;display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.3}.nav .on{color:var(--ac);font-weight:700}.nav .on svg{background:var(--ys);color:var(--yst);box-shadow:0 0 0 4px var(--ys);border-radius:4px;margin:2px 0 3px}
 .side{display:none}
 .lst{padding:2px 16px;margin:8px 0 14px}.lst .li{cursor:pointer}
@@ -148,6 +148,10 @@ body:has(input:focus:not([readonly]),textarea:focus) .nav{display:none}
 .dh{flex:none;width:48px;min-height:48px;margin-right:-10px;padding:0;background:none;color:var(--mut);display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .prs.drag{-webkit-user-select:none;user-select:none}.prs.drag .pr{transition:transform .15s}.prs.drag .pr.on{transition:none;position:relative;z-index:3;border-radius:14px;border-color:transparent;box-shadow:0 6px 22px rgba(0,0,0,.2)}
 @media(prefers-reduced-motion:reduce){.prs.drag .pr{transition:none}}
+.xlg{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;align-items:end;margin-top:8px}.xlg label{font-size:14px;color:var(--mut);text-align:center}.xlg input{text-align:center;font-weight:700;font-size:18px;padding:10px 4px;margin-top:2px}.xlg button{min-height:48px;padding:6px 4px;font-size:15px}
+.xlx{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:2px;border-radius:12px;background:var(--bg);color:var(--tx);font-weight:700}
+.xll{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--bd)}.xll>span:not(.xlx){flex:1;min-width:0;overflow-wrap:anywhere}.xll>span>span{display:block;font-size:14px}.xll .xlt{flex:none;width:50px;font-variant-numeric:tabular-nums}.xll input,.xll .xlx{flex:none;width:76px;text-align:center;font-weight:700;font-size:18px;margin:0}
+.xlk{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:700}.xlk input{width:22px;height:22px;margin:0;flex:none}
 .mc ol.phl{margin:0;padding-left:22px;line-height:1.75}
 </style>
 </head>
@@ -254,7 +258,7 @@ async function replaceAll(list){await tx('members','readwrite',t=>{const s=t.obj
 async function init(){
   try{
     idb=await openDB();cache=await tx('members','readonly',t=>t.objectStore('members').getAll());
-    lastBackup=(await metaGet('lastBackup'))||0;await loadSnaps();await loadPcal();await loadTpls();await loadRmd();await loadBt();
+    lastBackup=(await metaGet('lastBackup'))||0;await loadSnaps();await loadPcal();await loadTpls();await loadRmd();await loadBt();ctThr=(await metaGet('ctThr'))||4;
     try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
     store={save:async m=>{await tx('members','readwrite',t=>t.objectStore('members').put(m));const i=cache.findIndex(x=>x.id==m.id);i<0?cache.push(m):cache[i]=m;cb(cache)},
       del:async id=>{await tx('members','readwrite',t=>t.objectStore('members').delete(id));cache=cache.filter(x=>x.id!=id);cb(cache)},
@@ -266,7 +270,7 @@ async function init(){
   }
     loadView();
   store.watch(l=>{members=sortM(l);const el=document.activeElement;if(noDraw)return;if(!el||!/INPUT|SELECT|TEXTAREA/.test(el.tagName))render()});
-  render();
+  render();setTimeout(()=>{try{ctRoll()}catch(e){}},1500);
 }
 async function saveFile(name,text,mime){
   const f=new File([text],name,{type:mime});
@@ -725,6 +729,15 @@ function pcWho0(t){
   const mk={};ns.forEach(n=>{const k=n.slice(0,-1);(mk[k]=mk[k]||[]).push(...by[n])});
   Object.keys(mk).sort((a,b)=>b.length-a.length).forEach(k=>['○','〇','◯'].forEach(o=>{if(s.includes(k+o)){s=s.split(k+o).join('\n');if(mk[k].length==1&&!out.includes(mk[k][0]))out.push(mk[k][0])}}));
   return out}
+/* 認不出來的原因 */
+function pcWhy(t){const x=xlNo(t),N=members.map(m=>xlNo(m.name)).filter(n=>n.length>1),dup=N.find((n,i)=>x.includes(n)&&N.indexOf(n)!=i);if(dup)return '會員名單有兩位「'+dup+'」，分不出是哪一位';
+  if(/[○〇◯]/.test(x)){const k=(x.match(/([^\s○〇◯]{1,3})[○〇◯]/)||[])[1]||'',L=N.filter(n=>k&&k.endsWith(n.slice(0,-1)));if(L.length>1)return '名字最後一個字被遮住，「'+L.join('、')+'」都有可能'}
+  if(/體驗/.test(x))return '體驗課，會員名單裡還沒有這個人';
+  const near=[...new Set(N.filter(n=>n.length>2&&(x.includes(n.slice(1))||x.includes(n.slice(0,2)))))];if(near.length)return '跟「'+near.slice(0,2).join('、')+'」很像但不完全一樣，可能是錯字或只寫了部分名字';
+  return '會員名單裡沒有這個名字'}
+/* 標題扣掉認出來的人，還剩下像名字的字 */
+function pcRest(t){let x=xlNo(t);pcWho(t).forEach(m=>{const n=xlNo(m.name);x=x.split(n).join(' ');['○','〇','◯'].forEach(o=>x=x.split(n.slice(0,-1)+o).join(' '))});if(plink[t])return '';
+  return x.replace(/一對[一二]|1對[12]|1[vV:：][12]|教練課|私人|課程|上課|續約|補課|一店|二店|南港|板橋/g,' ').split(/[^\u4e00-\u9fffA-Za-z○]+/).filter(y=>y.length>1).join('、')}
 let pcT='';
 function pcPick(i){pcT=pcal.ev[i].t;
   mod(`<div class="mb" onclick="closeImp()"><div class="mc" onclick="event.stopPropagation()"><h2>這是哪位會員？</h2><div class="mut">「${esc(pcT)}」，選一次之後，同樣標題的行程都會自動連結。</div><input id="pcq" placeholder="搜尋會員" autocomplete="off" oninput="pcDraw(this.value)" style="margin-top:8px"><div id="pcl" style="overflow:auto;max-height:42vh;margin-top:8px"></div>${plink[pcT]?'<button style="width:100%;margin-top:8px" onclick="pcSet(null)">取消手動連結</button>':''}<div class="row"><button onclick="closeImp()">關閉</button><button onclick="closeImp();openAdd()">＋ 新增會員</button></div></div></div>`);pcDraw('')}
@@ -888,11 +901,11 @@ async function copyText(t){
 
 const VK='coach-view';
 function saveView(){try{const o={};['p','id','tab','sd','td','cm','dr'].forEach(k=>{if(view[k]!=null)o[k]=view[k]});localStorage.setItem(VK,JSON.stringify(o))}catch(e){}}
-function loadView(){try{const o=JSON.parse(localStorage.getItem(VK)||'null');if(!o||!['home','att','cal','list','bk','m','r'].includes(o.p))return;
+function loadView(){try{const o=JSON.parse(localStorage.getItem(VK)||'null');if(!o||!['home','att','cal','ct','list','bk','m','r'].includes(o.p))return;
   if((o.p=='m'||o.p=='r')&&!cache.some(m=>m.id==o.id))return;if(o.p=='m'){if(o.tab==1)o.tab=0;if(!(o.tab>=0&&o.tab<=6))return}view=o}catch(e){}}
 
 /* ===== 圖示 ===== */
-const IC={grip:'<path d="M5 8h14M5 12h14M5 16h14"/>',gym:'<path d="M7 7v10M17 7v10M3.5 9.5v5M20.5 9.5v5M7 12h10"/>',today:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',people:'<circle cx="9" cy="8" r="4"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M16 4.5a4 4 0 010 7M18.5 14.5c2.3.8 3.5 2.7 3.5 5.5"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/>',back:'<path d="M15 5l-7 7 7 7"/>',next:'<path d="M9 5l7 7-7 7"/>',up:'<path d="M12 19V5M6 11l6-6 6 6"/>',down:'<path d="M12 5v14M6 13l6 6 6-6"/>',check:'<circle cx="12" cy="12" r="9"/><path d="M8 12.500l2.800 2.800L16 9.500"/>',star:'<path d="M12 3l2.800 5.700 6.200.9-4.500 4.400 1.100 6.200L12 17.200 6.400 20.200l1.100-6.200L3 9.600l6.200-.9z"/>'};
+const IC={doc:'<path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8zM14 3v5h5M9 13h6M9 17h4"/>',grip:'<path d="M5 8h14M5 12h14M5 16h14"/>',gym:'<path d="M7 7v10M17 7v10M3.5 9.5v5M20.5 9.5v5M7 12h10"/>',today:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',people:'<circle cx="9" cy="8" r="4"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M16 4.5a4 4 0 010 7M18.5 14.5c2.3.8 3.5 2.7 3.5 5.5"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/>',back:'<path d="M15 5l-7 7 7 7"/>',next:'<path d="M9 5l7 7-7 7"/>',up:'<path d="M12 19V5M6 11l6-6 6 6"/>',down:'<path d="M12 5v14M6 13l6 6 6-6"/>',check:'<circle cx="12" cy="12" r="9"/><path d="M8 12.500l2.800 2.800L16 9.500"/>',star:'<path d="M12 3l2.800 5.700 6.200.9-4.500 4.400 1.100 6.200L12 17.200 6.400 20.200l1.100-6.200L3 9.600l6.200-.9z"/>'};
 const ic=(n,s=22,st='')=>`<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="flex:none;${st}">${IC[n]}</svg>`;
 const PXN={party:'check',thumb:'check',mag:'search',home:'today'};
 const pxi=(n,sc=2,st='',fc)=>`<span style="display:inline-flex;align-items:center;vertical-align:middle;${st}${fc?';color:'+fc:''}">${ic(PXN[n]||n,Math.round(sc*9))}</span>`;
@@ -935,8 +948,8 @@ const tmin=h=>{const [a,b]=String(h).split(':').map(Number);return a*60+b},nowMi
 function dayRows(d){return members.flatMap(m=>{const t=timesOf(m,d);return (t.length?t:[null]).map(x=>[m,(m.plan||{})[d]||[],m.logs.filter(l=>l.d==d),x])}).filter(x=>x[1].length||x[2].length||x[3]).sort((a,b)=>a[3]&&b[3]?tmin(a[3].s)-tmin(b[3].s):a[3]?-1:b[3]?1:0)}
 const dayTag=(m,p,l)=>{const n=p.filter(x=>logOf(m,x)).length;return p.length?(n==p.length?'完成':n?n+' / '+p.length:''):l.length?'完成':'未排'};
 /* ===== 左側名單（iPad、電腦）與下方選單（手機） ===== */
-const NV=[['home','gym','上課'],['list','people','會員'],['cal','cal','行事曆']];
-const nvOn=()=>view.p=='cal'?'cal':view.p=='list'||view.p=='r'||(view.p=='m'&&view.tab!=4)?'list':'home';
+const NV=[['home','gym','上課'],['list','people','會員'],['cal','cal','行事曆'],['ct','doc','合約']];
+const nvOn=()=>view.p=='ct'||view.p=='xl'?'ct':view.p=='cal'?'cal':view.p=='list'||view.p=='r'||(view.p=='m'&&view.tab!=4)?'list':'home';
 const navBtns=s=>NV.map(([p,i,t])=>`<button class="${nvOn()==p?'on':''}"${nvOn()==p?' aria-current="page"':''} onclick="nav('${p}')">${ic(i,s)}<span>${t}</span></button>`).join('');
 function sideHTML(){
   const tr=view.p=='m'&&view.tab==4,mem=view.p=='r'||(view.p=='m'&&!tr);let h='';
@@ -981,7 +994,7 @@ function homeHTML(){
   let h=head(L.length?'今天還有 '+L.length+' 堂課':doneN?'今天的課上完了':'今天沒有課');
   if(age==null||age>=7)h+=`<button class="am" onclick="go('bk')"><b>${age==null?'還沒有備份過':'已經 '+age+' 天沒有備份'}</b><b>現在備份</b></button>`;
   if(pcOld())h+=`<button class="am" onclick="go('cal')"><b>行事曆今天還沒更新</b><b>去更新</b></button>`;
-  h+=`<div class="st"><button onclick="go('list')"><b>${members.filter(m=>!m.hidden).length}</b><span>會員</span></button><button onclick="go('cal')"><b>${wk}</b><span>本週課程</span></button><button onclick="go('cal')"><b>${mo}</b><span>本月已上課</span></button></div>`;
+  h+=ctHome();h+=`<div class="st"><button onclick="go('list')"><b>${members.filter(m=>!m.hidden).length}</b><span>會員</span></button><button onclick="go('cal')"><b>${wk}</b><span>本週課程</span></button><button onclick="go('cal')"><b>${mo}</b><span>本月已上課</span></button></div>`;
   let a='';
   if(L.length){const [m,p,l,t]=L[0],df=t?tmin(t.s)-now:0,n=p.filter(x=>logOf(m,x)).length,c=careHTML(m);
     a+=`<section class="hero"><div class="split s"><span>${!t?'今天':df>0?'下一堂':'上課中'}</span><span>${!t?'':df>0?(df>=60?Math.floor(df/60)+' 小時'+(df%60?' '+df%60+' 分':''):df+' 分鐘')+'後':t.e?'到 '+esc(t.e):''}</span></div><div class="n">${t?`<b>${esc(t.s)}</b>`:''}<span>${esc(m.name)}</span></div>${c?`<div class="c">${c}</div>`:''}<div class="split" style="align-items:center"><span class="s">${p.length?(n?'已記錄 '+n+' / '+p.length:'課表已排 '+p.length+' 個動作'):l.length?'已記錄 '+l.length+' 個動作':'還沒排課表'}</span><button class="go" onclick="openTrain('${m.id}','${td}')">${n||l.length?'繼續上課':'開始上課'}</button></div></section>`;
@@ -1004,6 +1017,7 @@ const srOpen=()=>leave(()=>{mod(`<div class="mb" onclick="closeImp()"><div class
 function srDraw(q){q=String(q||'').trim().toLowerCase();const A=new Map(members.map(m=>[m.id,attInfo(m)])),N=nextAll(),l=memOrd(A,N).filter(m=>!q||(String(m.name||'')+' '+String(m.goal||'')).toLowerCase().includes(q)).slice(0,40);
   $('#srl').innerHTML=l.map(m=>{const x=nxTxt(m,N.get(m.id),A.get(m.id),1);return `<button class="li" onclick="closeImp();goT('${m.id}',3)"><span><b>${esc(m.name)}</b><span class="mut">${esc(m.goal)||'還沒設定目標'}</span></span><span class="g ${x[1]}">${m.hidden?'已隱藏':esc(x[0])}</span></button>`}).join('')||'<div style="padding:18px 0">找不到，換個字試試，或新增會員。</div>'}
 /* ===== 行事曆 ===== */
+const xlBtn='<button class="am xlb" onclick="go(\'xl\')"><span><b>月底填表</b><span style="display:block">把這個月的上課時數填進公司的 Excel</span></span><b style="flex:none">打開</b></button>';
 function calPage(){
   const td=today(),d=hcD||td,cm=hcM||d.slice(0,7),[Y,M]=cm.split('-').map(Number),ct={};(pcal?pcal.ev:[]).forEach(o=>ct[o.d]=(ct[o.d]||0)+1);
   const bt=`<div class="row" style="margin-bottom:4px"><a href="shortcuts://run-shortcut?name=${encodeURIComponent(PCN)}" style="text-decoration:none"><button class="pri" tabindex="-1">1 執行捷徑</button></a><button class="pri" onclick="pcPaste()">2 貼上更新</button></div><div class="split" style="align-items:center"><button class="txt" onclick="pcManual('')">自己貼上文字</button><button class="txt" onclick="pcHelp()">設定方法</button></div>`,
@@ -1015,7 +1029,7 @@ function calPage(){
     c+=`<button class="dc${on?' on':''}${x==td?' t':''}${ct[x]?' h':''}" aria-label="${mdl(x)}${ct[x]?'，'+ct[x]+' 筆':''}"${on?' aria-pressed="true"':''} onclick="hcSel('${x}')">${k}<small>${ct[x]?ct[x]+' 筆':''}</small></button>`}
   const L=pcal.ev.map((o,i)=>[o,i]).filter(x=>x[0].d==d),tm1=addDays(td,1),R=d==tm1?rmList(d):[],sent=R.filter(([m])=>rmd.sent[rmK(d,m.id)]).length;
   const list=L.map(([o,i])=>{const w=pcWho(o.t),T=`<b style="flex:none;width:52px;font-size:16px;font-variant-numeric:tabular-nums">${o.s?esc(o.s):'整天'}</b>`;
-    if(!w.length)return `<div class="li">${T}<span><span style="display:block;overflow-wrap:anywhere">${esc(o.t)}</span><span class="mut" style="color:var(--ac2)">認不出是哪位會員</span></span><button class="lin" style="flex:none" onclick="pcPick(${i})">選會員</button></div>`;
+    if(!w.length)return `<div class="li">${T}<span><span style="display:block;overflow-wrap:anywhere">${esc(o.t)}</span><span class="mut" style="color:var(--ac2)">認不出是哪位會員：${esc(pcWhy(o.t))}</span></span><button class="lin" style="flex:none" onclick="pcPick(${i})">選會員</button></div>`;
     return w.map(m=>{const n=((m.plan||{})[d]||[]).length,g=m.logs.filter(l=>l.d==d).length;return `<div class="li">${T}<span role="button" tabindex="0" style="cursor:pointer" onclick="openDay('${m.id}','${d}')"><b>${esc(m.name)}</b><span class="mut"${g||n?'':' style="color:var(--ac2)"'}>${g?'已記錄 '+g+' 個動作':n?'已排 '+n+' 個動作':'還沒排課表'}${o.t.trim()!=m.name?'　'+esc(o.t):''}</span></span>${d==tm1?rmBtn(m,d):ic('next',20,'color:var(--mut)')}<button class="txt" style="font-size:14px;font-weight:500;color:var(--mut)" aria-label="${esc(m.name)} 改連結" onclick="pcPick(${i})">改</button></div>`}).join('')}).join('');
   return head+msg+`<div class="g2"><div><div class="card"><div class="cn"><button aria-label="上個月" onclick="hcNav(-1)">${ic('back')}</button><b>${Y} 年 ${M} 月</b><button aria-label="下個月" onclick="hcNav(1)">${ic('next')}</button></div><div class="cg">${WD.map(x=>`<span class="w">${x}</span>`).join('')}${c}</div></div><div class="card wide"><h2>更新行事曆</h2>${bt}</div></div><div><div class="row" style="margin-top:0"><button class="${d==td&&cm==td.slice(0,7)?'pri':''}" onclick="hcToday()">看今天</button><button class="${d==tm1?'pri':''}" onclick="hcTmr()">看明天</button></div>`+
    `<div class="card">${d.startsWith(cm)?`<div class="split" style="align-items:center"><h2>${mdl(d)}，星期${wdOf(d)}</h2>${R.length?`<span class="mut">已傳 ${sent} / ${R.length} <button class="txt" style="min-height:36px;padding:0 0 0 8px" onclick="rmEdit()">改範本</button></span>`:`<span class="mut">${L.length?L.length+' 筆':''}</span>`}</div>${R.length&&pcOld()?'<div class="am" style="margin:0 0 8px">行事曆今天還沒更新，傳提醒之前先更新一次，時間才不會錯。</div>':''}${list||'<div class="mut">這天沒有行程。</div>'}`:'<div class="mut">點日期看當天有誰來上課。</div>'}</div><div class="card narrow"><h2>更新行事曆</h2>${bt}</div></div></div>`}
@@ -1140,7 +1154,7 @@ function trainHTML(m){
   const a=`<div class="split" style="align-items:center;margin:4px 0"><label class="f" style="display:flex;align-items:center;gap:10px;flex:1;white-space:nowrap">${d==td?'今天':'補記'}${t.length?' '+t.map(x=>esc(x.s)).join('、'):''}<input id="tdd" type="date" aria-label="記錄哪一天" value="${esc(d)}" onchange="setTdq(this.value)" style="margin:0;max-width:170px"></label>${d==td?'':`<button onclick="setTdq('')">回到今天</button>`}</div>`+trainPlan(m)+
    (more.length?`<div class="lab">臨時加的動作</div><div class="card lst">${more.map(([l,i])=>view.le===i&&view.lw=='p'?logEditHTML(m,i):`<div class="li"><span><b style="font-size:16px">${esc(l.ex)}</b><span class="mut">${esc(logTxt(l))}${l.note?'　'+esc(l.note):''}</span>${l.sore?`<span class="mut warn">${esc(l.sore)}${l.pain!=null?' '+esc(l.pain)+'/10':''}</span>`:''}</span><button class="txt" style="flex:none" onclick="editLog(${i},'p')">修改</button></div>`).join('')}</div>`:'')+
    `<details id="xd" class="card" ${view.xo?'open':''} ontoggle="view.xo=this.open?1:0" style="padding:6px 18px"><summary>臨時加動作</summary><div style="padding-bottom:12px"><label class="f">動作<input id="lx" readonly onclick="pickEx('lx')" oninput="xPrev()" placeholder="點這裡選擇動作" style="cursor:pointer;font-weight:700"></label><input id="lo" type="hidden"><div id="pvx"></div><label class="f" style="margin-top:10px">日期<input id="ld" type="date" value="${d}" onchange="xPrev()"></label><div class="n3" style="grid-template-columns:repeat(4,1fr);margin:10px 0"><label class="f">公斤<input id="lk" type="number" step="any" inputmode="decimal"></label><label class="f">組數<input id="ls" type="number" inputmode="numeric"></label><label class="f">次數<input id="lr"></label><label class="f">RPE<input id="lp" type="number" step="any" inputmode="decimal"></label></div><div class="row"><label class="f">不舒服的部位<input id="lz"></label><label class="f">程度 0 到 10<input id="ln" type="number" min="0" max="10" inputmode="numeric"></label></div><label class="f">備註<input id="lm"></label><div id="xerr" class="warn"></div><button class="pri" style="margin-top:12px" onclick="addLog()">記錄</button></div></details>`;
-  const b=(last?`<div class="al">${last}</div>`:'')+(g?`<div class="card wide"><h2 style="font-size:16px;margin-bottom:4px">${esc(g.name)}</h2><b style="font-size:28px;font-weight:900">${esc(g.cur)}${esc(g.unit)}</b><div class="bar"><i style="width:${pct(g)*100}%"></i></div><div class="mut">開始 ${esc(g.start)}${esc(g.unit)}，目標 ${esc(g.target)}${esc(g.unit)}</div></div>`:'')+
+  const b=ctBar(m)+(last?`<div class="al">${last}</div>`:'')+(g?`<div class="card wide"><h2 style="font-size:16px;margin-bottom:4px">${esc(g.name)}</h2><b style="font-size:28px;font-weight:900">${esc(g.cur)}${esc(g.unit)}</b><div class="bar"><i style="width:${pct(g)*100}%"></i></div><div class="mut">開始 ${esc(g.start)}${esc(g.unit)}，目標 ${esc(g.target)}${esc(g.unit)}</div></div>`:'')+
    (hs.length?`<div class="card wide"><h2 style="font-size:16px;margin-bottom:4px">${esc(ex)}紀錄</h2>${hs.map(([k,l])=>`<div class="split" style="min-height:34px"><span class="mut">${md(k)}</span><b style="font-size:15px">${esc(logTxt(l))}</b></div>`).join('')}</div>`:'')+
    nextBar(m)+(n?`<button class="msg" style="width:100%;min-height:54px;border-radius:27px" onclick="msgOpen()">下課訊息</button>`:'');
   return `<div class="g2 tr"><div>${a}</div><div>${b}</div></div>`}
@@ -1293,7 +1307,245 @@ function bkHTML(){const age=bkAge();
 /* ===== 成果報告 ===== */
 const reportHTML=m=>`<div class="hd"><button class="ibt bk" aria-label="回到進度" onclick="goT('${m.id}',0)">${ic('back')}</button><div class="t"><h1>給會員看的成果</h1></div></div><div class="row"><button class="pri" onclick="makeFile('pdf')">存成 PDF</button><button class="pri" onclick="makeFile('img')">存成圖片</button><button onclick="dl()">下載網頁版</button></div><div id="pdfst" class="mut">${pdfBox(m)}</div><div id="dlmsg" class="mut">圖片可以存到「照片」再傳 LINE，PDF 適合留存。</div>${reportBody(m)}`;
 /* ===== 畫面 ===== */
-const PAGES={home:homeHTML,att:attHTML,cal:calPage,list:listHTML,bk:bkHTML};
+/* ===== 合約：名字＋起始日。存在簽約人（w 的第一位）的會員資料裡，跟著備份走 =====
+   c={id,n 表格上的名字,s 起始日,w 使用的會員 id,co 跟別的教練共用,off 已經用完,
+   r 某個時間點剩幾堂,rk 那個時間點,nt 談過續約的日期}。1 小時＝1 堂，現在剩幾堂＝r 減掉 rk 之後上的課 */
+const uidCt=()=>'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ctD=s=>s?Number(s.slice(0,4))+'/'+md(s):'沒有起始日';
+const ctAll=()=>members.flatMap(m=>(Array.isArray(m.ct)?m.ct:[]).map(c=>({...c,own:m.id,w:(c.w||[m.id]).filter(id=>members.some(x=>x.id==id))}))),
+  ctsOf=id=>ctAll().filter(c=>c.w.includes(id)).sort((a,b)=>(a.s||'')<(b.s||'')?1:-1);
+async function ctPut(c){const {own,...v}=c,to=v.w[0];if(own&&own!=to)await edit(own,m=>{m.ct=(m.ct||[]).filter(x=>x.id!=v.id)});
+  await edit(to,m=>{const L=m.ct=Array.isArray(m.ct)?m.ct:[],i=L.findIndex(x=>x.id==v.id);if(i<0)L.push(v);else L[i]=v})}
+let CT=null;
+const ctNm=id=>{const m=members.find(x=>x.id==id);return m?m.name:''};
+/* 今天會用哪一份：接著上次用的那份，用完才換下一份 */
+const ctNow=c=>!c.off&&c.w.some(id=>{const x=ctPk(id,ctStamp(),ctAlloc());return x&&x.id==c.id});
+/* 每位會員已經上完的課：[日期 時間, 時數]。行事曆優先，沒有才看訓練紀錄 */
+let cuC=null,ctThr=4;
+const ctStamp=()=>{const n=nowMin();return today()+' '+String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')},ctH=e=>{const x=e.e?tmin(e.e)-tmin(e.s):60;return x>0?Math.max(.5,Math.round(x/30)/2):1};
+function ctUse(){const now=ctStamp();if(cuC&&cuC.m===members&&cuC.p===pcal&&cuC.n==now)return cuC.o;const o=new Map(members.map(m=>[m.id,[]])),has=new Set(),end=e=>{const x=e.e||(t=>String(Math.floor(t/60)%24).padStart(2,'0')+':'+String(t%60).padStart(2,'0'))(tmin(e.s)+60);return e.d+' '+x.padStart(5,'0')};
+  (pcal?pcal.ev:[]).forEach(e=>{if(!e.s||e.d>today()||/取消|請假/.test(e.t))return;pcWho(e.t).forEach(m=>{has.add(m.id+e.d);const k=end(e);if(k<=now)o.get(m.id).push([k,ctH(e)])})});
+  members.forEach(m=>{Object.entries(m.times||{}).forEach(([d,t])=>{if(t&&t.s&&d<today()&&!has.has(m.id+d)){has.add(m.id+d);o.get(m.id).push([end({...t,d}),ctH(t)])}});new Set(m.logs.map(l=>l.d)).forEach(d=>{if(d<=today()&&!has.has(m.id+d))o.get(m.id).push([d+' 00:00',1])})});
+  cuC={m:members,p:pcal,n:now,o};return o}
+/* 那天的課算在哪一份：接著上次用的那份，用完才換；都沒用過就從最舊的開始。沒登記剩餘堂數時，用起始日最新的 */
+function ctPk(id,k,A){const L=(A.by.get(id)||[]).filter(x=>(x.s||'')<=k.slice(0,10));if(L.length<2||L.some(x=>x.r==null))return L[0]||null;
+  const cap=x=>k<=(x.rk||'')?1:A.rem.get(x.id),K=L.filter(x=>cap(x)>0);if(!K.length)return L[0];const lu=x=>A.lu.get(x.id)||'';
+  return K.slice().sort((a,b)=>lu(a)!=lu(b)?(lu(a)<lu(b)?1:-1):(a.s||'')<(b.s||'')?-1:1)[0]}
+function ctAlloc(){const U=ctUse();if(cuC.a)return cuC.a;const all=ctAll(),A={by:new Map(members.map(m=>[m.id,all.filter(c=>!c.off&&c.w.includes(m.id)).sort((a,b)=>(a.s||'')<(b.s||'')?1:-1)])),rem:new Map(all.map(c=>[c.id,c.r])),lu:new Map(all.map(c=>[c.id,c.u||''])),ev:new Map(all.map(c=>[c.id,[]]))};
+  [...U].flatMap(([id,l])=>l.map(([k,h])=>[k,h,id])).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0).forEach(([k,h,id])=>{const c=ctPk(id,k,A);if(!c)return;A.ev.get(c.id).push([k,h]);A.lu.set(c.id,k);if(c.r!=null&&k>(c.rk||''))A.rem.set(c.id,A.rem.get(c.id)-h)});
+  return cuC.a=A}
+const ctSum=(c,from,to='9')=>(ctAlloc().ev.get(c.id)||[]).reduce((a,[k,h])=>k>from&&k<=to?a+h:a,0);
+const ctLeft=c=>c.r==null?null:Math.round((c.r-ctSum(c,c.rk||''))*100)/100;
+/* 照最近 4 週的頻率，推算哪天用完 */
+function ctEnd(c,l){const w=ctSum(c,addDays(today(),-28)+' 99')/4;return l>0&&w>0&&l/w<60?addDays(today(),Math.ceil(l/w*7)):''}
+const ctRen=c=>ctNow(c)&&!c.w.some(id=>ctsOf(id).some(x=>!x.off&&x.id!=c.id&&(x.r==null?(x.s||'')>(c.s||''):ctLeft(x)>0)));
+const ctRem=()=>ctAll().filter(ctRen).map(c=>[c,ctLeft(c)]).filter(([c,l])=>l!=null&&l<=ctThr).sort((a,b)=>a[1]-b[1]);
+const ctLT=l=>l>0?'剩 '+l+' 堂':l==0?'已經用完':'超過 '+(-l)+' 堂';
+const ctBar=m=>{const x=ctRem().find(([c])=>c.w.includes(m.id)&&!c.nt);return x?`<div class="am" style="cursor:default"><span><b>合約${ctLT(x[1])}</b><span style="display:block">今天可以聊續約${x[0].co?'。跟別的教練共用，先確認實際堂數':''}</span></span><button class="lin" style="flex:none" onclick="ctTalk('${x[0].id}',1)">談過了</button></div>`:''};
+const ctHome=()=>{const n=ctRem().filter(([c])=>!c.nt);return n.length?`<button class="am" onclick="go('ct')"><span><b>續約提醒 ${n.length} 位</b><span style="display:block">${esc(n.slice(0,3).map(([c,l])=>c.n+' '+ctLT(l)).join('、'))}${n.length>3?'…':''}</span></span><b style="flex:none">去看</b></button>`:''};
+const ctTalk=(id,v)=>{const c=ctAll().find(x=>x.id==id);if(c)edit(c.own,m=>{m.ct.find(x=>x.id==id).nt=v?today():0})};
+async function ctSetThr(v){ctThr=+v;try{await metaSet('ctThr',ctThr)}catch(e){}render()}
+/* 行事曆只留 90 天，太久以前的起算點往前推，堂數才不會跑掉 */
+function ctRoll(){const lim=addDays(today(),-45),k=addDays(today(),-30)+' 00:00';ctAll().forEach(c=>{if(c.r!=null&&(c.rk||'')<lim){const r=Math.round((c.r-ctSum(c,c.rk||'',k))*100)/100;edit(c.own,m=>{const x=m.ct.find(y=>y.id==c.id);x.r=r;x.rk=k})}})}
+function ctRemH(){const L=ctRem(),sel=`<label class="mut" style="display:flex;align-items:center;gap:6px;white-space:nowrap">剩<select aria-label="剩幾堂時提醒" style="width:auto;padding:6px 8px;margin:0;min-height:40px" onchange="ctSetThr(this.value)">${[2,3,4,5,6,8,10].map(n=>`<option${n==ctThr?' selected':''}>${n}</option>`).join('')}</select>堂提醒</label>`;
+  return `<div class="card"><div class="split" style="align-items:center"><h2 style="margin:0">續約提醒</h2>${sel}</div>${L.length?L.map(([c,l])=>{const e=ctEnd(c,l);return `<div class="li"><span role="button" tabindex="0" style="cursor:pointer" onclick="ctOpen('${c.id}')"><b>${esc(c.n)}</b><span class="mut"><b style="font-size:15px;color:${l<=1?'var(--warn)':'var(--ac2)'}">${ctLT(l)}</b>${e?'，照最近頻率大約 '+md(e)+' 用完':''}</span>${c.co?'<span class="mut">跟別的教練共用，先確認實際堂數</span>':''}${c.nt?`<span class="mut">${md(c.nt)} 談過了</span>`:''}</span><button class="${c.nt?'txt':'lin'}" style="flex:none" onclick="ctTalk('${c.id}',${c.nt?0:1})">${c.nt?'取消':'談過了'}</button></div>`}).join(''):'<div class="mut" style="margin-top:6px">目前沒有快用完的合約。</div>'}</div>`}
+function ctPage(){const A=ctAll(),q=view.cq||'',g=new Map();A.forEach(c=>{const k=c.own;if(!g.has(k))g.set(k,[]);g.get(k).push(c)});
+  const L=[...g.values()].map(x=>x.sort((a,b)=>(a.s||'')<(b.s||'')?1:-1)).sort((a,b)=>String(a[0].n).localeCompare(String(b[0].n),'zh-Hant'));
+  return `<div class="hd"><div class="t"><h1>合約</h1></div><button class="pri" style="width:auto" onclick="ctNew()">新增合約</button></div>${xlBtn}`+
+   (A.length?ctRemH():'')+(A.length>5?`<input id="cq" type="search" aria-label="搜尋合約" placeholder="搜尋姓名" value="${esc(q)}" oninput="ctQ(this.value)" style="border-radius:25px;padding:10px 18px">`:'')+
+   (A.length?`<div class="card lst">${L.map(x=>x.map(c=>`<div class="li cti" data-q="${esc((c.n+' '+c.w.map(ctNm).join(' ')).toLowerCase())}" style="${q&&!(c.n+' '+c.w.map(ctNm).join(' ')).toLowerCase().includes(q.toLowerCase())?'display:none':''}" onclick="ctOpen('${c.id}')"><span role="button" tabindex="0"><b${ctNow(c)?'':' style="font-weight:500;color:var(--mut)"'}>${esc(c.n)}</b><span class="mut">${ctD(c.s)}${c.s?' 起':''}</span>${c.w.length>1||xlNo(ctNm(c.w[0]))!=xlNo(c.n)?`<span class="mut">使用：${esc(c.w.map(ctNm).join('、'))}</span>`:''}${c.co?'<span class="mut">跟別的教練共用</span>':''}</span><span class="g" style="${ctNow(c)?'':'color:var(--mut);font-weight:500'}">${c.off?'已用完':ctNow(c)?(l=>l==null?'使用中':ctLT(l))(ctLeft(c)):c.s>today()?'還沒開始':(l=>l==null?'較早的合約':l>0?ctLT(l)+'，沒在用':'已用完')(ctLeft(c))}</span></div>`).join('')).join('')}</div>`:'<div class="card"><h2>還沒有合約</h2><div>登記每位會員的合約起始日。月底填表時，會用名字加起始日找到正確的那一列，不會填到舊合約。</div></div>')}
+const ctQ=v=>{view.cq=v;const q=v.trim().toLowerCase();document.querySelectorAll('.cti').forEach(e=>e.style.display=!q||e.dataset.q.includes(q)?'':'none')};
+function ctNew(){mod(`<div class="mb" onclick="closeImp()"><div class="mc" role="dialog" aria-label="新增合約" onclick="event.stopPropagation()"><h2>新增合約</h2><div class="mut">先選會員</div><input placeholder="搜尋會員" autocomplete="off" oninput="ctPickD(this.value)" style="margin-top:8px"><div id="ctl" style="overflow:auto;max-height:46vh;margin-top:8px"></div><button style="width:100%;margin-top:8px" onclick="closeImp()">取消</button></div></div>`);ctPickD('')}
+function ctPickD(q){q=(q||'').trim();$('#ctl').innerHTML=members.filter(m=>!q||(m.name||'').includes(q)).map(m=>`<button class="pi" onclick="ctStart('${m.id}')">${esc(m.name)}${ctsOf(m.id).length?` <span class="mut">已有 ${ctsOf(m.id).length} 份</span>`:''}</button>`).join('')||'<div class="mut">沒有符合的會員</div>'}
+const ctStart=id=>{CT={id:uidCt(),n:ctNm(id),s:'',w:[id],co:0,off:0,nw:1,l0:'',l:''};ctForm()},ctOpen=id=>{const c=ctAll().find(x=>x.id==id);if(c){const l=ctLeft(c);CT={...c,w:c.w.slice(),l0:l==null?'':String(l),l:l==null?'':String(l)};ctForm()}};
+function ctForm(){const c=CT;mod(`<div class="mb" onclick="closeImp()"><div class="mc" role="dialog" aria-label="合約" onclick="event.stopPropagation()"><h2>${c.nw?'新增合約':'修改合約'}</h2><label class="f">公司表格上寫的名字<input id="ctn" value="${esc(c.n)}" oninput="CT.n=this.value"></label><label class="f" style="margin-top:10px">合約起始日<input id="cts" type="date" value="${esc(c.s)}" onchange="CT.s=this.value"></label><label class="f" style="margin-top:10px">現在剩幾堂<input id="ctr" type="number" step="0.5" inputmode="decimal" value="${esc(c.l)}" oninput="CT.l=this.value"></label><div class="mut" style="margin-top:4px">1 小時算 1 堂，今天上過的先扣掉。之後上課會自動扣，數字不對隨時可以改。</div>
+  <div class="f" style="margin-top:12px">使用這份合約的會員</div>${c.w.map((id,i)=>`<div class="split" style="align-items:center;min-height:44px"><b>${esc(ctNm(id))}</b>${c.w.length>1?`<button class="txt warn" onclick="CT.w.splice(${i},1);ctForm()">移除</button>`:''}</div>`).join('')}<select aria-label="加一位共用的會員" onchange="if(this.value){CT.w.push(this.value);ctForm()}"><option value="">加一位共用的會員</option>${members.filter(m=>!c.w.includes(m.id)).map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select>
+  <label class="xlk" style="margin-top:12px"><input type="checkbox" ${c.co?'checked':''} onchange="CT.co=this.checked?1:0">另一位由別的教練帶</label><label class="xlk"><input type="checkbox" ${c.off?'checked':''} onchange="CT.off=this.checked?1:0">這份已經用完，不要再填</label><div id="cte" class="warn" role="status"></div><div class="row"><button onclick="closeImp()">取消</button><button class="pri" onclick="ctSave()">儲存</button></div>${c.nw?'':`<button class="warn" style="width:100%" onclick="ctDel()">刪除這份合約</button>`}</div></div>`)}
+async function ctSave(){const c=CT,e=t=>{$('#cte').textContent=t};c.n=c.n.trim();if(!c.n)return e('請填表格上的名字。');if(!c.s)return e('請選起始日。');if(ctAll().some(x=>x.id!=c.id&&xlNo(x.n)==xlNo(c.n)&&x.s==c.s))return e('已經有同名字、同起始日的合約了。');
+  const {nw,l,l0,...v}=c;if(String(l).trim()!==l0){const n=num(l);if(n==null){delete v.r;delete v.rk}else{v.r=n;v.rk=ctStamp();v.nt=0}}closeImp();await ctPut(v);if(XL&&XL.sheets){XL.pick={};XL.ok={}}render()}
+function ctDel(){const c=CT;closeImp();ask('刪除「'+c.n+'」'+ctD(c.s)+' 起的合約登記？會員資料和上課紀錄不會動。',()=>{if(XL)XL.pick={};edit(c.own,m=>{m.ct=(m.ct||[]).filter(x=>x.id!=c.id)})})}
+/* 從公司表格一次登記：表格上有名字、有起始日，而且還沒登記的 */
+const xlNew=R=>R.filter(x=>x.s).map(x=>({x,w:members.filter(m=>xlTok(x.t).includes(xlNo(m.name))&&members.filter(y=>xlNo(y.name)==xlNo(m.name)).length==1).map(m=>m.id).sort((a,b)=>x.t.indexOf(ctNm(a))-x.t.indexOf(ctNm(b)))})).map(o=>{const c=ctAll().filter(c=>xlTok(o.x.t).includes(xlNo(c.n))).sort((a,b)=>(a.s||'')<(b.s||'')?1:-1)[0];return c?{x:o.x,w:c.w.slice(),n:c.n}:o}).filter(o=>o.w.length&&!ctAll().some(c=>xlTok(o.x.t).includes(xlNo(c.n))&&c.s==o.x.s));
+async function xlReg(){const N=xlNew(xlRows());for(const {x,w,n} of N){const b=xlRem(x);await ctPut({id:uidCt(),n:n||ctNm(w[0]),s:x.s,w,co:0,off:0,u:xlLast().get(x.t+'|'+x.s)||'',...(b||{})})}xlMsg='';XL.reg=N.length;render()}
+/* 表格的剩餘堂數已經扣掉填過的格子（含別的教練填的）。工作台也有、表格也填了的課要先加回來，才不會扣兩次 */
+function xlRem(x){if(!XL.rc)return null;const c=x.l.C.get(XL.rc),n=c&&c.n&&String(c.v).trim()!==''?Number(c.v):NaN;if(isNaN(n))return null;const g=xlCalc().by.get(x.r),u=g?Object.values(g.d).reduce((a,c)=>a+(c.x!=null&&Number(c.x)>0?c.p.reduce((b,p)=>b+p.h,0):0),0):0;return {r:Math.round((n+u)*100)/100,rk:XL.mon+'-01 00:00'}}
+function xlDif(R){const o=[];ctAll().forEach(c=>{if(c.off)return;const H=R.filter(x=>xlTok(x.t).includes(xlNo(c.n))&&x.s&&x.s==c.s);if(H.length!=1)return;const b=xlRem(H[0]);if(!b)return;const a=ctLeft(c),n=ctLeft({...c,...b});if(a!==n)o.push({c,a,n,b})});return o}
+async function xlSync(){for(const {c,b} of xlDif(xlRows()))await ctPut({...c,...b});render()}
+/* ===== 月底填表：把這個月的上課時數填進公司的 Excel =====
+   檔案只在這台裝置上處理。只改「開放填寫、目前空白」的日期格，其他內容原封不動搬過去。 */
+let XL=null,xlMsg='';
+const xlMon=()=>{const n=new Date();return [0,1,2].map(i=>ymd(new Date(n.getFullYear(),n.getMonth()-i,1)).slice(0,7))};
+const xlN=v=>String(Math.round(v*100)/100),xlNo=s=>String(s||'').replace(/[（(].*?[)）]/g,'').replace(/\s+/g,'').replace(/壐/g,'璽');
+/* --- zip：只解開要看的檔，沒改到的部分照原樣放回去 --- */
+function xlZipRead(u){const v=new DataView(u.buffer,u.byteOffset,u.byteLength);let p=u.length-22;while(p>=0&&v.getUint32(p,true)!=0x06054b50)p--;if(p<0)throw Error('zip');
+  const n=v.getUint16(p+10,true),L=[];let o=v.getUint32(p+16,true);const td=new TextDecoder();
+  for(let i=0;i<n;i++){if(v.getUint32(o,true)!=0x02014b50)throw Error('zip');const nl=v.getUint16(o+28,true),xl=v.getUint16(o+30,true),cl=v.getUint16(o+32,true),lo=v.getUint32(o+42,true),cs=v.getUint32(o+20,true),
+      ds=lo+30+v.getUint16(lo+26,true)+v.getUint16(lo+28,true);
+    L.push({name:td.decode(u.subarray(o+46,o+46+nl)),nb:u.slice(o+46,o+46+nl),fl:v.getUint16(o+8,true)&~8,m:v.getUint16(o+10,true),t:v.getUint32(o+12,true),crc:v.getUint32(o+16,true),us:v.getUint32(o+24,true),ea:v.getUint32(o+38,true),raw:u.subarray(ds,ds+cs)});o+=46+nl+xl+cl}
+  return L}
+async function xlText(L,name){const e=L.find(x=>x.name==name);if(!e)return null;const b=e.m==0?e.raw:new Uint8Array(await new Response(new Blob([e.raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());return new TextDecoder().decode(b)}
+const xlCrc=b=>{let c=-1;for(let i=0;i<b.length;i++){c^=b[i];for(let k=0;k<8;k++)c=c>>>1^(c&1?0xEDB88320:0)}return (c^-1)>>>0};
+function xlZipWrite(L,ch){const out=[],cd=[];let o=0,cn=0;L.forEach(e=>{const nw=ch[e.name],b=nw!=null?new TextEncoder().encode(nw):e.raw,m=nw!=null?0:e.m,crc=nw!=null?xlCrc(b):e.crc,us=nw!=null?b.length:e.us;
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,e.fl,true);h.setUint16(8,m,true);h.setUint32(10,e.t,true);h.setUint32(14,crc,true);h.setUint32(18,b.length,true);h.setUint32(22,us,true);h.setUint16(26,e.nb.length,true);
+    const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,e.fl,true);c.setUint16(10,m,true);c.setUint32(12,e.t,true);c.setUint32(16,crc,true);c.setUint32(20,b.length,true);c.setUint32(24,us,true);c.setUint16(28,e.nb.length,true);c.setUint32(38,e.ea,true);c.setUint32(42,o,true);
+    out.push(new Uint8Array(h.buffer),e.nb,b);cd.push(new Uint8Array(c.buffer),e.nb);o+=30+e.nb.length+b.length;cn+=46+e.nb.length});
+  const z=new DataView(new ArrayBuffer(22));z.setUint32(0,0x06054b50,true);z.setUint16(8,L.length,true);z.setUint16(10,L.length,true);z.setUint32(12,cn,true);z.setUint32(16,o,true);return new Blob([...out,...cd,new Uint8Array(z.buffer)])}
+/* --- 讀表格 --- */
+const xlX=t=>new DOMParser().parseFromString(t,'application/xml'),xlT=(n,t)=>[...n.getElementsByTagNameNS('*',t)],xlCol=r=>[...r.replace(/\d+/,'')].reduce((a,c)=>a*26+c.charCodeAt(0)-64,0);
+const xlTxt=n=>xlT(n,'t').filter(t=>t.parentNode.localName!='rPh').map(t=>t.textContent).join('');
+function xlDay(c){if(!c||c.v=='')return null;const s=String(c.v).trim();if(c.n){const n=Number(s);if(Number.isInteger(n)&&n>=1&&n<=31)return {d:n};if(Number.isInteger(n)&&n>36000&&n<73000){const x=new Date(Date.UTC(1899,11,30)+n*864e5);return {d:x.getUTCDate(),m:x.toISOString().slice(0,7)}}return null}
+  const g=s.match(/^(?:(\d{1,2})\s*[\/月.]\s*)?(\d{1,2})\s*[日號号]?\s*(?:[（(].*[)）]|[一二三四五六日])?$/);return g&&+g[2]>=1&&+g[2]<=31?{d:+g[2]}:null}
+/* 合約起始日：Excel 日期、2026/10/5、民國 115/10/5 都認得 */
+function xlDate(c){if(!c)return '';const s=String(c.v).trim();if(c.n){const n=Math.floor(Number(s));return n>36000&&n<73000?new Date(Date.UTC(1899,11,30)+n*864e5).toISOString().slice(0,10):''}
+  const g=s.match(/(\d{2,4})\s*[\/.\-年]\s*(\d{1,2})\s*[\/.\-月]\s*(\d{1,2})/);if(!g)return '';const y=+g[1]<200?+g[1]+1911:+g[1],m=+g[2],d=+g[3];return y>1999&&y<2100&&m>=1&&m<=12&&d>=1&&d<=31?y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0'):''}
+async function xlRead(f){const u=new Uint8Array(await f.arrayBuffer());if(u[0]==0xD0&&u[1]==0xCF)throw Error('old');const Z=xlZipRead(u),wbx=await xlText(Z,'xl/workbook.xml'),rel=await xlText(Z,'xl/_rels/workbook.xml.rels');if(!wbx||!rel)throw Error('zip');
+  const R={};xlT(xlX(rel),'Relationship').forEach(r=>{const t=r.getAttribute('Target');R[r.getAttribute('Id')]=t[0]=='/'?t.slice(1):'xl/'+t.replace(/^\.\//,'')});
+  const sx=await xlText(Z,'xl/sharedStrings.xml'),S=sx?xlT(xlX(sx),'si').map(xlTxt):[],st=await xlText(Z,'xl/styles.xml'),cx=st&&xlT(xlX(st),'cellXfs')[0],
+    open=cx?xlT(cx,'xf').map(x=>{const p=xlT(x,'protection')[0],l=p&&p.getAttribute('locked');return l=='0'||l=='false'}):[],out=[];
+  for(const s of xlT(xlX(wbx),'sheet')){if(/hidden/i.test(s.getAttribute('state')||''))continue;const id=s.getAttribute('r:id')||[...s.attributes].filter(a=>a.localName=='id').map(a=>a.value)[0],path=R[id],xml=path&&await xlText(Z,path);if(!xml)continue;
+    const D=xlX(xml),pr=xlT(D,'sheetProtection')[0],lock=!!pr&&/^(1|true)$/.test(pr.getAttribute('sheet')||''),rows=new Map();
+    xlT(D,'row').forEach((r,i)=>{const C=new Map();[...r.children].forEach(c=>{const a=c.getAttribute('r');if(!a)return;const t=c.getAttribute('t')||'n',v=xlT(c,'v')[0],raw=v?v.textContent:'';
+        C.set(xlCol(a),{a,v:t=='s'?S[+raw]||'':t=='inlineStr'?xlTxt(c):raw,n:t=='n',f:!!xlT(c,'f').length,ok:!lock||!!open[+(c.getAttribute('s')||0)]})});rows.set(+(r.getAttribute('r')||i+1),C)});
+    // 日期列：找得到 1 到 28 號、由左到右的那一列。一張工作表可以有好幾段
+    const hs=[];rows.forEach((C,r)=>{const M=new Map();let last=0,mm='';[...C].sort((a,b)=>a[0]-b[0]).forEach(([k,c])=>{const x=xlDay(c);if(x&&x.d==last+1){M.set(x.d,k);last=x.d;mm=x.m||mm}});if(last>=28)hs.push({r,M,mm})});
+    if(!hs.length)continue;const L=[];hs.forEach((h,i)=>{const end=hs[i+1]?hs[i+1].r:1e9,d1=h.M.get(1);rows.forEach((C,r)=>{if(r<=h.r||r>=end)return;const T=new Map();C.forEach((c,k)=>{if(k<d1&&!c.n&&!c.f&&String(c.v).trim())T.set(k,String(c.v).trim())});if(T.size)L.push({r,C,T,M:h.M,d1})})});
+    out.push({name:s.getAttribute('name'),path,xml,lock,rows,hs,L})}
+  return {Z,wbx,sheets:out}}
+/* --- 對名字、算時數 --- */
+function xlSheet(i){const s=XL.sheets[i];XL.si=i;XL.ed={};XL.ok={};XL.pick={};const nm=new Set(members.map(m=>xlNo(m.name))),ks=new Map();
+  s.L.forEach(l=>l.T.forEach((t,k)=>{const x=ks.get(k)||{hit:0,n:0};x.n++;if(xlTok(t).some(y=>nm.has(y)))x.hit++;ks.set(k,x)}));
+  const hd=k=>s.hs.some(h=>{const c=[h.r,h.r-1].map(n=>s.rows.get(n)&&s.rows.get(n).get(k)).find(c=>c&&String(c.v).trim());return c&&/姓名|會員|學員|名字|客戶|消費者/.test(c.v)})?1:0;
+  const ds=new Map();s.L.forEach(l=>l.C.forEach((c,k)=>{if(k<l.d1&&xlDate(c))ds.set(k,(ds.get(k)||0)+1)}));const dh=k=>/起始|開始|起日|簽約|合約日|銷售日/.test(xlHead(s,k))?1:0;
+  XL.dcs=[...ds.keys()].sort((a,b)=>a-b);XL.dc=XL.dcs.slice().sort((a,b)=>dh(b)-dh(a)||ds.get(b)-ds.get(a)||a-b)[0]||0;
+  XL.rc=0;s.hs.some(h=>{for(const [k,c] of s.rows.get(h.r))if(/剩餘|剩下|尚餘|餘額|未上/.test(c.v)){XL.rc=k;return true}});
+  XL.cols=[...ks.keys()].sort((a,b)=>a-b);XL.col=XL.cols.slice().sort((a,b)=>ks.get(b).hit-ks.get(a).hit||hd(b)-hd(a)||ks.get(b).n-ks.get(a).n)[0]}
+const xlTok=t=>t.replace(/[（(].*?[)）]/g,' ').split(/[、,，\/／&＆+＋;；\s]+/).map(xlNo).filter(Boolean).concat(xlNo(t));
+const xlRows=()=>XL.sheets[XL.si].L.filter(l=>l.T.has(XL.col)).map(l=>({l,r:l.r,t:l.T.get(XL.col),s:XL.dc?xlDate(l.C.get(XL.dc)):''}));
+function xlDays(m,mon){const o={},td=today(),n=new Date(+mon.slice(0,4),+mon.slice(5),0).getDate();
+  for(let i=1;i<=n;i++){const d=mon+'-'+String(i).padStart(2,'0');if(d>td)break;const T=timesOf(m,d).filter(e=>!/取消|請假/.test(e.t||'')),lg=m.logs.some(l=>l.d==d);
+    if(T.length)o[i]={h:T.reduce((a,e)=>{const x=e.e?tmin(e.e)-tmin(e.s):60;return a+(x>0?Math.max(.5,Math.round(x/30)/2):1)},0),f:lg?'':'n'};else if(lg)o[i]={h:1,f:'l'}}
+  return o}
+/* 一位會員可以記的合約：登記過的，加上表格裡同名的列。回傳 [{s 起始日, r 列, ct 登記的合約}] */
+function xlCand(m,R){const C=ctsOf(m.id),o=[],used=new Set();
+  C.forEach(c=>{const H=R.filter(x=>xlTok(x.t).includes(xlNo(c.n))),E=c.s?H.filter(x=>x.s==c.s):[],r=E.length==1?E[0]:!E.length&&H.length==1&&(!c.s||!H[0].s)?H[0]:null;E.concat(r||[]).forEach(x=>used.add(x.r));if(!c.off)o.push({s:c.s||(r&&r.s)||'',r:r?r.r:0,ct:c})});
+  const q=xlNo(m.name),Q=new Set(C.map(c=>xlNo(c.n)).filter(n=>n!=q));if(q&&members.filter(x=>xlNo(x.name)==q).length==1)Q.add(q);R.forEach(x=>{if(!used.has(x.r)&&xlTok(x.t).some(t=>Q.has(t)))o.push({s:x.s,r:x.r,ct:null})});return o}
+/* 每一列合約上次是哪天用的：看同一個檔案裡前幾個月的工作表 */
+function xlLast(){if(XL.lu&&XL.lu.k==XL.si+'|'+XL.col+'|'+XL.dc)return XL.lu.o;const o=new Map(),me=xlShM(XL.sheets[XL.si]);
+  if(me&&XL.dc)XL.sheets.forEach(s=>{const mm=xlShM(s);if(!mm||mm>=me)return;s.L.forEach(l=>{const t=l.T.get(XL.col);if(!t)return;let d=0;l.M.forEach((c,k)=>{const x=l.C.get(c);if(x&&Number(x.v)>0&&k>d)d=k});if(!d)return;const k=t+'|'+xlDate(l.C.get(XL.dc)),v=mm+'-'+String(d).padStart(2,'0');if(v>(o.get(k)||''))o.set(k,v)})});
+  XL.lu={k:XL.si+'|'+XL.col+'|'+XL.dc,o};return o}
+/* 月初剩幾堂＝表格的結餘，加回這個月已經填的格子 */
+function xlRem0(x){const c=XL.rc&&x.l.C.get(XL.rc),n=c&&c.n&&String(c.v).trim()!==''?Number(c.v):NaN;if(isNaN(n))return null;let u=0;x.l.M.forEach(k=>{const y=x.l.C.get(k),v=y?Number(y.v):0;if(v>0)u+=v});return Math.round((n+u)*100)/100}
+/* 有好幾份時：接著上次用的那份，用完才換下一份 */
+function xlPickC(C,d,S){const E=C.filter(c=>c.r&&c.s&&c.s<=d);if(E.length<2||E.some(c=>S.rem.get(c.r)==null))return xlFor(C,d);const K=E.filter(c=>S.rem.get(c.r)>0);if(!K.length)return xlFor(C,d);
+  const lu=c=>S.lu.get(c.r)||'';K.sort((a,b)=>lu(a)!=lu(b)?(lu(a)<lu(b)?1:-1):a.s<b.s?-1:1);return K[1]&&lu(K[1])==lu(K[0])&&K[1].s==K[0].s?null:K[0]}
+/* 上課日之前、起始日最新的那一份。分不出來就回 null，讓教練選 */
+function xlFor(C,d){if(C.length==1&&!C[0].s)return C[0];const E=C.filter(c=>c.s&&c.s<=d).sort((a,b)=>a.s<b.s?1:-1);if(E.length)return E[1]&&E[1].s==E[0].s?null:E[0];const U=C.filter(c=>!c.s);return U.length==1?U[0]:null}
+function xlCalc(){const R=xlRows(),by=new Map(R.map(x=>[x.r,{...x,who:[],d:{},old:[]}])),need=[],two=[],LU=xlLast(),S={rem:new Map(R.map(x=>[x.r,xlRem0(x)])),lu:new Map(R.map(x=>[x.r,LU.get(x.t+'|'+x.s)||'']))},I=new Map(),T=[];
+  const tk=(r,d)=>{const g=by.get(r),k=g&&g.l.M.get(d),x=k&&g.l.C.get(k);return x&&Number(x.v)>0};
+  members.forEach(m=>{const D=xlDays(m,XL.mon),ds=Object.keys(D);if(!ds.length)return;I.set(m.id,{m,D,C:xlCand(m,R),bad:{},hit:new Set()});ds.forEach(d=>T.push([+d,m.id]))});
+  // 表格已經填的先扣掉，其他照日期順序分配
+  R.forEach(x=>{const n=S.rem.get(x.r);if(n!=null){let u=0;x.l.M.forEach(k=>{const y=x.l.C.get(k),v=y?Number(y.v):0;if(v>0)u+=v});S.rem.set(x.r,n-u)}});
+  T.sort((a,b)=>a[0]-b[0]).forEach(([n,id])=>{const o=I.get(id),{m,D,C}=o,d=String(n),day=XL.mon+'-'+d.padStart(2,'0'),pk=(XL.pick[id]||{})[d];let r=pk;
+    if(r==null){const F=C.filter(c=>c.r&&tk(c.r,n));const c=F.length==1?F[0]:xlPickC(C,day,S);r=c&&c.r?c.r:null}
+    if(r===0)return;if(r==null||!by.has(r)){o.bad[d]=D[d];return}
+    const g=by.get(r),c=g.d[d]=g.d[d]||{h:0,p:[]};if(!g.who.includes(m))g.who.push(m);o.hit.add(r);c.h+=D[d].h;c.p.push({m,...D[d]});S.lu.set(r,day);if(!tk(r,n)&&S.rem.get(r)!=null)S.rem.set(r,S.rem.get(r)-D[d].h)});
+  I.forEach(({m,D,C,bad,hit})=>{if(Object.keys(bad).length)need.push({m,D:bad,C});
+    const Q=C.filter(c=>c.r&&c.s&&c.s<=XL.mon+'-31'&&(hit.has(c.r)||S.rem.get(c.r)>0));if(hit.size&&Q.length>1)two.push({m,Q,hit,ds:Object.keys(D)});
+    if(hit.size){const top=by.get(Math.max(...hit));C.forEach(c=>{if(c.r&&!hit.has(c.r)&&top&&!top.old.includes(c.r))top.old.push(c.r)})}});
+  const G=[...by.values()].filter(g=>g.who.length||Object.keys(XL.ed).some(k=>+k.split('|')[0]==g.r)).map(g=>{Object.entries(XL.ed).forEach(([k,v])=>{const [r,d]=k.split('|');if(+r==g.r)g.d[d]={...(g.d[d]||{h:0,p:[]}),h:v,e:1}});
+    g.l.M.forEach((c,d)=>{const x=g.l.C.get(c),v=x?String(x.v).trim():'';if(v!=='')(g.d[d]=g.d[d]||{h:null,p:[]}).x=v});
+    Object.entries(g.d).forEach(([d,c])=>{const k=g.l.M.get(+d),x=k&&g.l.C.get(k);c.s=c.x!=null?(c.h!=null&&Number(c.x)==c.h?'same':c.h==null?'only':'diff'):!x||!x.ok||x.f?'lock':c.h>0?'fill':'none';c.a=x&&x.a});if(xlRem0(g)!=null)g.end=Math.round((xlRem0(g)-Object.values(g.d).reduce((a,c)=>a+(Number(c.x!=null?c.x:c.h)||0),0))*100)/100;return g}).filter(g=>Object.keys(g.d).length);
+  return {G,need,two,R,by}}
+/* 有兩份合約的會員：改成整個月都記在選的那份（起始日之前的不動） */
+function xlCh(id,r,from=0){r=+r;const x=xlCalc(),t=x.two.find(y=>y.m.id==id);if(!r)delete XL.pick[id];else if(t){const s0=t.Q.find(c=>c.r==r).s,p=XL.pick[id]={};t.ds.forEach(d=>{const day=XL.mon+'-'+d.padStart(2,'0');if(day>=s0&&+d>=+from){p[d]=r;return}if(!+from)return;const o=t.Q.filter(c=>c.r!=r&&c.s<=day).sort((a,b)=>a.s<b.s?1:-1)[0];if(o)p[d]=o.r});(XL.sw=XL.sw||{})[id]={r,from:+from}}XL.ok={};render()}
+/* --- 畫面 --- */
+const xlSumT=g=>{const D=Object.entries(g.d).filter(([,c])=>(c.x!=null?Number(c.x):c.h)>0).map(([d,c])=>[+d,c.x!=null?Number(c.x):c.h]).sort((a,b)=>a[0]-b[0]);return D.length?`${D.length} 天，填完合計 <b>${xlN(D.reduce((a,x)=>a+x[1],0))}</b>`:'沒有要填的'};
+function xlNote(g){const o=[],D=k=>Object.entries(g.d).filter(([,c])=>k(c)).map(([d])=>d).join('、');
+  let t=D(c=>c.s=='diff');if(t)o.push(`<div class="warn">${t} 日：表格已經有不同的數字，保留表格的，不會改。</div>`);
+  t=D(c=>c.s=='lock'&&c.h>0);if(t)o.push(`<div class="warn">${t} 日：格子鎖住，沒辦法填。</div>`);
+  t=D(c=>c.s=='only');if(t)o.push(`<div class="mut">${t} 日：表格已經有，工作台沒有這堂課。</div>`);
+  t=D(c=>c.s=='fill'&&!c.e&&c.p.some(p=>p.f=='n'));if(t)o.push(`<div style="color:var(--ac2)">${t} 日：行事曆有課，但沒有訓練紀錄，請看紙本有沒有簽名。</div>`);
+  t=D(c=>c.s=='fill'&&!c.e&&c.p.some(p=>p.f=='l'));if(t)o.push(`<div style="color:var(--ac2)">${t} 日：只有訓練紀錄、沒有時間，先當 1 小時。</div>`);if(g.old.length)o.push(`<div class="mut">同一位會員還有其他合約（第 ${g.old.sort((a,b)=>a-b).join('、')} 列），這個月沒有填到。</div>`);
+  t=g.who.filter(m=>ctsOf(m.id).some(c=>c.co&&xlTok(g.t).includes(xlNo(c.n))&&(!c.s||!g.s||c.s==g.s)));if(t.length)o.push('<div style="color:var(--ac2)">這份跟別的教練共用，這裡只算你帶的部分。</div>');return o.join('')}
+const xlOpt=R=>`<option value="">選一列</option><option value="0">這幾天不填</option>`+R.map(x=>`<option value="${x.r}">${esc(x.t)}${x.s?'　'+ctD(x.s)+' 起':''}（第 ${x.r} 列）</option>`).join('');
+const xlByM=G=>G.map(g=>`<div class="card xlr"><div class="split" style="align-items:center"><h2 style="margin:0;overflow-wrap:anywhere;min-width:0">${esc(g.t)}</h2><span class="mut" style="flex:none">${g.s?ctD(g.s)+' 起，':''}第 ${g.r} 列</span></div>${g.who.length>1||(g.who[0]&&xlNo(g.t)!=xlNo(g.who[0].name))?`<div class="mut">包含：${g.who.map(m=>esc(m.name)).join('、')}</div>`:''}<div id="xs${g.r}" style="margin:4px 0">${xlSumT(g)}</div><div class="xlg">${Object.keys(g.d).map(Number).sort((a,b)=>a-b).map(d=>{const c=g.d[d];return `<label>${d} 日${c.x!=null||c.s=='lock'?`<span class="xlx">${esc(c.x!=null?c.x:'鎖住')}</span>`:`<input id="xc${g.r}_${d}" type="number" step="0.5" min="0" inputmode="decimal" aria-label="${esc(g.t)} ${d} 日" value="${c.h?xlN(c.h):''}" oninput="xlSet(${g.r},${d},this.value)">`}</label>`}).join('')}<button type="button" onclick="xlAdd(${g.r})">加一天</button></div><div id="xn${g.r}" style="font-size:14px;margin-top:8px">${xlNote(g)}</div><div class="split" style="align-items:center;margin-top:6px"><label class="xlk"><input type="checkbox" ${XL.ok[g.r]?'checked':''} onchange="XL.ok[${g.r}]=this.checked;xlFoot()">跟紙本對過了</label><button class="txt" onclick="view.cq='';go('ct')">看合約</button></div></div>`).join('');
+/* 依日期：跟行事曆同樣的看法。共用合約同一格，所以排在同一行 */
+function xlDL(G,need){const o={};G.forEach(g=>Object.entries(g.d).forEach(([d,c])=>{const w=c.p.map(p=>p.m),t=w.flatMap(m=>timesOf(m,XL.mon+'-'+d.padStart(2,'0')).map(e=>e.s)).sort((a,b)=>tmin(a)-tmin(b))[0]||'';(o[d]=o[d]||[]).push({g,c,t,w})}));
+  need.forEach(n=>Object.entries(n.D).forEach(([d,x])=>{const e=timesOf(n.m,XL.mon+'-'+d.padStart(2,'0'))[0];(o[d]=o[d]||[]).push({n,h:x.h,t:e?e.s:''})}));
+  Object.values(o).forEach(l=>l.sort((a,b)=>(a.t?tmin(a.t):9999)-(b.t?tmin(b.t):9999)));return o}
+function xlByD(G,need,R){const o=xlDL(G,need),D=Object.keys(o).map(Number).sort((a,b)=>a-b),mo=+XL.mon.slice(5);
+  return (D.length?'':'<div class="card mut">這個月沒有找到可以填的課。</div>')+D.map(d=>{const day=XL.mon+'-'+String(d).padStart(2,'0');return `<div class="card"><div class="split" style="align-items:center"><h2 style="margin:0">${mo} 月 ${d} 日，星期${wdOf(day)}</h2><span class="mut" style="flex:none">${o[d].length} 筆</span></div>${o[d].map(x=>{if(x.n)return `<div class="xll"><b class="xlt">${esc(x.t)}</b><span><b>${esc(x.n.m.name)}</b><span class="warn">還不會填，要先選合約</span><select aria-label="${esc(x.n.m.name)} ${d} 日記在哪一份合約" style="margin-top:6px" onchange="xlPick('${x.n.m.id}',this.value,'${Object.keys(x.n.D).join(',')}')">${xlOpt(R)}</select></span><span class="xlx">${xlN(x.h)}</span></div>`;
+     const {g,c,t,w}=x,nm=w.length?w.map(m=>m.name).join('、'):g.t,f=k=>c.p.some(p=>p.f==k),nt=c.s=='diff'?'<span class="warn">表格已經有 '+esc(c.x)+'，跟這裡的 '+xlN(c.h)+' 不同，不會改</span>':c.s=='same'?'<span class="mut">表格已經填好了</span>':c.s=='only'?'<span class="mut">表格已經有，工作台沒有這堂課</span>':c.s=='lock'?'<span class="warn">格子鎖住，沒辦法填</span>':c.e?'':f('n')?'<span style="color:var(--ac2)">沒有訓練紀錄，看紙本有沒有簽名</span>':f('l')?'<span style="color:var(--ac2)">行事曆沒有，先當 1 小時</span>':'';
+     return `<div class="xll"><b class="xlt">${esc(t)}</b><span><b>${esc(nm)}</b>${xlTok(g.t).some(y=>w.some(m=>xlNo(m.name)==y))||!w.length?'':`<span class="mut">記在 ${esc(g.t)} 的合約</span>`}${nt}</span>${c.x!=null||c.s=='lock'?`<span class="xlx">${esc(c.x!=null?c.x:'鎖住')}</span>`:`<input id="xc${g.r}_${d}" type="number" step="0.5" min="0" inputmode="decimal" aria-label="${esc(nm)} ${d} 日" value="${c.h?xlN(c.h):''}" oninput="xlSet(${g.r},${d},this.value)">`}</div>`}).join('')}<div class="split" style="align-items:center;margin-top:6px"><label class="xlk"><input type="checkbox" ${XL.ok['d'+d]?'checked':''} onchange="XL.ok['d${d}']=this.checked;xlFoot()">${o[d].some(x=>x.n)?'對過了（還有課沒選合約）':'這天對過了'}</label><button class="txt" onclick="xlAddD(${d})">加一位</button></div></div>`}).join('')+
+   `<div class="card"><label class="f">這個月其他天也有課？<select onchange="if(this.value)xlAddD(+this.value)"><option value="">選日期加一位</option>${Array.from({length:new Date(+XL.mon.slice(0,4),mo,0).getDate()},(_,i)=>i+1).filter(d=>!o[d]).map(d=>`<option value="${d}">${mo} 月 ${d} 日，星期${wdOf(XL.mon+'-'+String(d).padStart(2,'0'))}</option>`).join('')}</select></label></div>`}
+/* 加一位：只列跟自己會員、合約有關的列，同名的用起始日分 */
+function xlAddD(d){const {G,R}=xlCalc(),day=XL.mon+'-'+String(d).padStart(2,'0'),nm=new Set(members.map(m=>xlNo(m.name)).concat(ctAll().map(c=>xlNo(c.n)))),on=new Set(G.filter(g=>g.d[d]).map(g=>g.r)),
+    L=R.filter(x=>!on.has(x.r)&&xlTok(x.t).some(y=>nm.has(y))),old=x=>L.some(y=>y!==x&&xlNo(y.t)==xlNo(x.t)&&y.s&&x.s&&y.s<=day&&y.s>x.s)||(x.s&&x.s>day);
+  L.sort((a,b)=>old(a)-old(b)||a.t.localeCompare(b.t,'zh-Hant'));
+  mod(`<div class="mb" onclick="closeImp();render()"><div class="mc" role="dialog" aria-label="加一位" onclick="event.stopPropagation()"><h2>${+XL.mon.slice(5)} 月 ${d} 日加一位</h2><input placeholder="搜尋姓名" autocomplete="off" oninput="document.querySelectorAll('.xaq').forEach(e=>e.style.display=e.dataset.q.includes(this.value.trim())?'':'none')"><div style="max-height:46vh;overflow:auto;margin-top:8px">${L.map(x=>`<button class="pi xaq" data-q="${esc(x.t)}" onclick="XL.ed['${x.r}|${d}']=1;delete XL.ok['d${d}'];closeImp();render()">${esc(x.t)} <span class="mut">${x.s?ctD(x.s)+' 起':'第 '+x.r+' 列'}${old(x)?(x.s>day?'，那天還沒開始':'，較早的合約'):''}</span></button>`).join('')||'<div class="mut">沒有其他會員可以加。</div>'}</div><div class="mut" style="margin-top:8px">先填 1 小時，加完可以改。</div><button style="width:100%;margin-top:8px" onclick="closeImp();render()">取消</button></div></div>`)}
+function xlPage(){const M=xlMon();if(!XL)XL={mon:new Date().getDate()<=10?M[1]:M[0]};const [Y,mo]=XL.mon.split('-').map(Number);
+  let h=`<div class="hd"><button class="ibt" aria-label="回到合約" onclick="go('ct')">${ic('back')}</button><div class="t"><h1>月底填表</h1><div class="mut">把上課時數填進公司的 Excel</div></div></div>`+
+   `<div class="card"><h2>1　選月份和檔案</h2><label class="f">月份<select onchange="xlSetMon(this.value)">${M.map(x=>`<option value="${x}"${x==XL.mon?' selected':''}>${x.slice(0,4)} 年 ${+x.slice(5)} 月</option>`).join('')}</select></label><button class="${XL.sheets?'':'pri'}" style="width:100%;margin-top:12px" onclick="$('#xlf').click()">${XL.sheets?'換一個檔案':'選擇 Excel 檔'}</button><input id="xlf" type="file" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden onchange="xlLoad(this.files[0])">${XL.name?`<div class="mut" style="margin-top:8px;overflow-wrap:anywhere">${esc(XL.name)}</div>`:''}<div id="xlm" class="warn" role="status">${esc(xlMsg)}</div><div class="mut" style="margin-top:8px">檔案只在這台裝置上處理，不會上傳。原本的檔案不會被改到。</div></div>`;
+  if(!XL.sheets)return h;
+  const {G,need,two,R,by}=xlCalc(),s=XL.sheets[XL.si],first=pcal&&pcal.ev.length?pcal.ev[0].d:null,late=!first||first>XL.mon+'-03',
+   ask1=1?`<div class="row"><label class="f">工作表<select onchange="xlSheet(+this.value);render()">${XL.sheets.map((x,i)=>`<option value="${i}"${i==XL.si?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label><label class="f">會員名字在哪一欄<select onchange="XL.col=+this.value;XL.ed={};XL.ok={};XL.pick={};render()">${XL.cols.map(k=>`<option value="${k}"${k==XL.col?' selected':''}>${esc(xlHead(s,k))}</option>`).join('')}</select></label></div><label class="f" style="margin-top:10px">合約起始日在哪一欄<select onchange="XL.dc=+this.value;XL.ed={};XL.ok={};XL.pick={};render()"><option value="0">表格沒有起始日</option>${XL.dcs.map(k=>`<option value="${k}"${k==XL.dc?' selected':''}>${esc(xlHead(s,k))}</option>`).join('')}</select></label>`:'';
+  const sm=xlShM(s)||(g=>g?XL.mon.slice(0,5)+g[1].padStart(2,'0'):'')(s.name.match(/(\d{1,2})\s*月/)),bad=sm!=XL.mon;
+  if(bad)h+=`<div class="al"><b>${sm?`這張工作表是 ${+sm.slice(0,4)} 年 ${+sm.slice(5)} 月，但你選的是 ${mo} 月。`:'看不出這張工作表是哪個月，請確認。'}</b>${sm?'月份一樣才能下載。':''}</div>`;
+  h+=ask1?`<div class="card">${ask1}</div>`:'';
+  if(late)h+=`<div class="am">${first?`行事曆的紀錄從 ${md(first)} 才開始，之前的課可能沒有列出來，`:'還沒有匯入行事曆，只能用訓練紀錄推算，'}請對紙本用「加一天」補上。</div>`;
+  const N=xlNew(R);if(N.length)h+=`<div class="card"><h2>表格上有 ${N.length} 份合約還沒登記</h2>${N.map(({x,w})=>`<div class="split" style="min-height:36px;align-items:center"><span>${esc(x.t)}</span><span class="mut">${ctD(x.s)} 起${(b=>b?'':'，沒有剩餘堂數')(xlRem(x))}</span></div>`).join('')}<button class="pri" style="margin-top:8px" onclick="xlReg()">一次登記到「合約」</button></div>`;else if(xlDif(R).length){const F=xlDif(R);h+=`<div class="card"><h2>剩餘堂數跟表格不一樣</h2><div class="mut">表格有另一位教練填的課，通常比較準。數字已經扣掉這個月到今天的課。</div>${F.map(({c,a,n})=>`<div class="split" style="min-height:36px;align-items:center"><span>${esc(c.n)}　<span class="mut">${ctD(c.s)} 起</span></span><span>${a==null?'沒填':a} → <b>${n}</b></span></div>`).join('')}<button class="pri" style="margin-top:8px" onclick="xlSync()">以表格為準</button></div>`}else if(XL.reg)h+=`<div class="am">已登記 ${XL.reg} 份合約。</div>`;
+  if(need.length)h+=`<div class="card"><h2>這幾堂要記在哪一份合約？</h2><div class="mut">分不出來的才會問。共用合約就選對方那一列，選好會記進「合約」，下個月不用再選。</div>${need.map(({m,D,C})=>`<div style="padding:12px 0;border-top:1px solid var(--bd)"><b>${esc(m.name)}</b>　<span class="mut">${Object.keys(D).join('、')} 日。${!C.length?'表格上找不到名字':C.some(c=>c.r)?'有合約，但起始日對不上這幾天':'登記的合約在表格上找不到'}</span><select aria-label="${esc(m.name)} 記在哪一份合約" style="margin-top:6px" onchange="xlPick('${m.id}',this.value,'${Object.keys(D).join(',')}')">${xlOpt(R)}</select></div>`).join('')}</div>`;
+  if(two.length)h+=`<div class="card"><h2>這幾位有兩份合約</h2><div class="mut">先接著上次用的那份填，用完才換。不對的話在這裡改。</div>${two.map(({m,Q,hit,ds})=>`<div style="padding:12px 0;border-top:1px solid var(--bd)"><b>${esc(m.name)}</b>　<span class="mut">${Q.filter(c=>hit.has(c.r)).map(c=>ctD(c.s)+' 起：'+Object.entries(by.get(c.r).d).filter(([,x])=>x.p.some(p=>p.m==m)).map(x=>x[0]).join('、')+' 日').join('；')}</span><select aria-label="${esc(m.name)} 用哪一份合約" style="margin-top:6px" onchange="xlCh('${m.id}',this.value)"><option value="0">自動分配</option>${Q.map(c=>`<option value="${c.r}"${XL.pick[m.id]&&((XL.sw||{})[m.id]||{}).r==c.r?' selected':''}>改記在 ${ctD(c.s)} 起${(n=>n==null?'':'（月初剩 '+n+' 堂）')(xlRem0(R.find(x=>x.r==c.r)))}</option>`).join('')}</select>${(p=>{const w=(XL.sw||{})[m.id];if(!p||!w)return '';const r0=w.r,s0=Q.find(c=>c.r==r0),A=ds.map(Number).filter(d=>s0&&XL.mon+'-'+String(d).padStart(2,'0')>=s0.s).sort((a,b)=>a-b);return `<label class="f" style="margin-top:8px">從哪一堂開始記這份<select onchange="xlCh('${m.id}',${r0},this.value)">${A.map(d=>`<option value="${d}"${d==w.from?' selected':''}>${+XL.mon.slice(5)} 月 ${d} 日</option>`).join('')}</select></label>`})(XL.pick[m.id])}</div>`).join('')}</div>`;
+  const ov=G.filter(g=>g.end<0);if(ov.length)h+=`<div class="al"><b>填完會超過堂數</b>\n${ov.map(g=>esc(g.t)+'（'+ctD(g.s)+' 起）會變成 '+g.end).join('\n')}\n請看是不是要記到新合約。</div>`;
+  const un=(pcal?pcal.ev:[]).map((o,i)=>[o,i]).filter(([o])=>o.s&&o.d.startsWith(XL.mon)&&o.d<=today()&&!/取消|請假/.test(o.t)&&!pcWho(o.t).length);
+  if(un.length)h+=`<details class="card"><summary>有 ${un.length} 筆行程認不出是誰，不會填</summary><div class="mut">體驗課或會議可以不管。是會員的課就選一次，之後會記得。</div>${un.map(([o,i])=>`<div class="li"><span><b>${md(o.d)}　${esc(o.s)}</b><span class="mut">${esc(o.t)}</span><span class="mut" style="color:var(--ac2)">${esc(pcWhy(o.t))}</span></span><button class="lin" style="flex:none" onclick="pcPick(${i})">選會員</button></div>`).join('')}</details>`;
+  const hf=(pcal?pcal.ev:[]).map(o=>[o,o.s&&o.d.startsWith(XL.mon)&&o.d<=today()&&!/取消|請假/.test(o.t)&&pcWho(o.t).length?pcRest(o.t):'']).filter(x=>x[1]);
+  if(hf.length)h+=`<details class="card" open><summary>有 ${hf.length} 筆行程只認出一部分的人</summary><div class="mut">如果是兩個人一起上，要把另一位也加進會員（名字跟行事曆一樣），才會填 2。只是備註就不用管。</div>${hf.map(([o,x])=>`<div class="li"><span><b>${md(o.d)}　${esc(o.t)}</b><span class="mut">認出 ${esc(pcWho(o.t).map(m=>m.name).join('、'))}，剩下「${esc(x)}」</span></span></div>`).join('')}<button style="width:100%;margin-top:8px" onclick="openAdd()">新增會員</button></details>`;
+  const bd=XL.vw!='m';h+=`<div class="lab">2　核對</div><div class="seg"><button class="${bd?'on':''}" onclick="XL.vw='d';render()">依日期</button><button class="${bd?'':'on'}" onclick="XL.vw='m';render()">依會員</button></div>`+(bd?xlByD(G,need,R):(G.length?'':'<div class="card mut">這個月沒有找到可以填的課。</div>')+xlByM(G))+`<div class="lab">3　完成</div><div class="card"><div id="xlft">${xlFootT(G)}</div>${need.length||un.length?`<div class="al" style="margin-bottom:0"><b>還有課不會填進去</b>${need.map(n=>'\n'+esc(n.m.name)+' '+Object.keys(n.D).join('、')+' 日：還沒選合約').join('')}${un.length?'\n另有 '+un.length+' 筆行程認不出是誰':''}</div>`:''}<div class="mut" style="margin-top:10px">「對過了」只是幫你記進度。要按下面的按鈕，才會產生一份填好的新檔案，原本的 Excel 不會變。</div><button class="pri" style="margin-top:12px;min-height:56px;border-radius:28px" onclick="xlSave()"${sm&&bad?' disabled':''}>下載填好的 Excel</button><div id="xle" role="status" style="margin-top:8px"></div></div>`;
+  return h}
+const xlHead=(s,k)=>{for(const x of s.hs)for(const n of [x.r,x.r-1,x.r-2]){const c=s.rows.get(n)&&s.rows.get(n).get(k);if(c&&String(c.v).trim())return String(c.v).replace(/\s+/g,'')}return '第 '+k+' 欄'};
+const xlFill=G=>G.flatMap(g=>Object.values(g.d).filter(c=>c.s=='fill').map(c=>[c.a,c.h]));
+const xlFootT=G=>{const D=Object.keys(xlDL(G,xlCalc().need));const F=xlFill(G),A=G.reduce((a,g)=>a+Object.values(g.d).reduce((b,c)=>b+(Number(c.x!=null?c.x:c.h)||0),0),0);return `會填 <b>${F.length}</b> 格，這個月合計 <b>${xlN(A)}</b> 堂。已核對 ${XL.vw=='m'?G.filter(g=>XL.ok[g.r]).length+' / '+G.length+' 列':D.filter(d=>XL.ok['d'+d]).length+' / '+D.length+' 天'}。`},xlFoot=()=>{const e=$('#xlft');if(e)e.innerHTML=xlFootT(xlCalc().G)};
+const xlSetMon=v=>{XL.mon=v;XL.ed={};XL.ok={};if(XL.sheets)xlSheet(xlBest());render()};
+/* 這張工作表是哪個月：看日期、標題「115年12月」、分頁名稱「11512」或「12月」 */
+function xlShM(s){for(const h of s.hs)if(h.mm)return h.mm;const f=(y,m)=>{y=+y<200?+y+1911:+y;return y>1999&&y<2100&&+m>=1&&+m<=12?y+'-'+String(+m).padStart(2,'0'):''};
+  for(const [n,C] of s.rows)if(n<=s.hs[0].r)for(const c of C.values()){const g=!c.n&&String(c.v).match(/(\d{2,4})\s*年\s*(\d{1,2})\s*月/),x=g&&f(g[1],g[2]);if(x)return x}
+  const g=s.name.trim().match(/^(\d{3}|\d{4})\D?(\d{2})$/);return g?f(g[1],g[2]):''}
+const xlBest=()=>{const mo=+XL.mon.slice(5),S=XL.sheets,a=S.findIndex(s=>xlShM(s)==XL.mon);if(a>=0)return a;const b=S.findIndex(s=>new RegExp('(^|[^0-9])0?'+mo+'\\s*月').test(s.name));return b>=0?b:0};
+async function xlLoad(f){if(!f)return;xlMsg='';const say=t=>{xlMsg=t;render()};
+  if(typeof DecompressionStream=='undefined')return say('這台裝置的系統太舊，請先更新 iPadOS 再試。');
+  try{const x=await xlRead(f);if(!x.sheets.length)return say('找不到有 1 號到 31 號的表格，請確認是不是這個檔案。');XL={mon:XL.mon,vw:XL.vw,name:f.name,...x,ed:{},ok:{},pick:{}};
+    const mo=+XL.mon.slice(5);xlSheet(xlBest());render()}
+  catch(e){say(e&&e.message=='old'?'這個檔案是舊格式，或設了開啟密碼。請用 Excel 另存成沒有開啟密碼的 .xlsx 再試。':'這個檔案讀不出來，請確認是 .xlsx 檔。')}}
+async function xlPick(id,v,ds){if(v==='')return;const r=+v,p=XL.pick[id]=XL.pick[id]||{};const DD=ds.split(','),x0=r&&xlRows().find(y=>y.r==r),fit=x0&&x0.s?DD.filter(d=>XL.mon+'-'+d.padStart(2,'0')>=x0.s):DD;(fit.length?fit:DD).forEach(d=>p[d]=r);XL.ok={};
+  if(r){const x=xlRows().find(y=>y.r==r),same=c=>xlTok(x.t).includes(xlNo(c.n))&&(c.s||'')==(x.s||''),me=members.find(m=>m.id==id),c=ctAll().find(same);
+    if(c){if(!c.w.includes(id))await ctPut({...c,w:c.w.concat(id)})}
+    else{const o=members.filter(m=>m.id!=id&&xlTok(x.t).includes(xlNo(m.name))).map(m=>m.id),n=me&&xlTok(x.t).includes(xlNo(me.name))?me.name:o.length?members.find(m=>m.id==o[0]).name:x.t;await ctPut({id:uidCt(),n,s:x.s||'',w:n==me.name?[id,...o]:[...o,id],co:0,off:0,u:xlLast().get(x.t+'|'+x.s)||'',...(xlRem(x)||{})})}}
+  render()}
+function xlSet(r,d,v){XL.ed[r+'|'+d]=num(v)||0;const g=xlCalc().G.find(x=>x.r==r);if(g&&$('#xs'+r)){$('#xs'+r).innerHTML=xlSumT(g);$('#xn'+r).innerHTML=xlNote(g)}xlFoot()}
+function xlAdd(r){const g=xlCalc().G.find(x=>x.r==r),D=[...g.l.M.keys()].filter(d=>!g.d[d]);
+  mod(`<div class="mb" onclick="closeImp()"><div class="mc" role="dialog" aria-label="加一天" onclick="event.stopPropagation()"><h2>${esc(g.t)}　加一天</h2><div class="xlg" style="max-height:50vh;overflow:auto">${D.map(d=>`<button onclick="XL.ed['${r}|${d}']=1;closeImp();render()">${d} 日</button>`).join('')}</div><button style="width:100%;margin-top:12px" onclick="closeImp()">取消</button></div></div>`)}
+/* 把合計、累計、結餘、金額的「已算好的數字」一起更新。公式不動，檔案預覽（不會重算）也看得到對的數字 */
+function xlCache(x,s,G){const col=re=>{for(const h of s.hs)for(const n of [h.r,h.r-1,h.r-2])for(const [k,c] of s.rows.get(n)||[])if(k>(h.M.get(28)||0)&&re.test(String(c.v).replace(/\s+/g,'')))return k;return 0},pre=re=>{for(const h of s.hs)for(const n of [h.r,h.r-1])for(const [k,c] of s.rows.get(n)||[])if(k<h.M.get(1)&&re.test(String(c.v).replace(/\s+/g,'')))return k;return 0},
+    K={m:col(/單月|本月合計|當月/),t:col(/累計/),l:XL.rc,a:col(/金額/),q:col(/到課率/),y:col(/續約率/)},pc=pre(/單價/),up=[],rd=v=>Math.round(v*1e4)/1e4,near=(a,b)=>Math.abs(a-b)<1e-6;
+  const put=(a,v,txt)=>{x=x.replace(new RegExp('<((?:\\w+:)?)c((?=[^>]*\\sr="'+a+'")[^>]*?)>((?:(?!</\\1c>)[\\s\\S])*?)<\\1v[^>]*>[^<]*</\\1v>\\s*</\\1c>'),(m,p,at,f)=>f.includes('<'+p+'f')?`<${p}c${at.replace(/\s+t="[^"]*"/,'')}${txt?' t="str"':''}>${f}<${p}v>${v}</${p}v></${p}c>`:m)};
+  G.forEach(g=>{const d=Object.values(g.d).filter(c=>c.s=='fill').reduce((a,c)=>a+c.h,0);if(!d)return;const C=g.l.C,num=k=>{const c=k&&C.get(k);return c&&c.f&&c.n&&String(c.v).trim()!==''?Number(c.v):null},set=(k,n)=>{const o=num(k);up.push([k,g.r,n-o]);put(C.get(k).a,rd(n))};
+    const m=num(K.m),t=num(K.t),l=num(K.l),a=num(K.a),q=num(K.q),p=pc&&C.get(pc)?Number(C.get(pc).v):NaN;
+    if(m!=null)set(K.m,m+d);if(t!=null)set(K.t,t+d);if(l!=null)set(K.l,l-d);if(a!=null&&m!=null&&near(a,p*m))set(K.a,p*(m+d));if(q!=null&&m!=null&&near(q,m/4))set(K.q,(m+d)/4);
+    const y=K.y&&C.get(K.y);if(y&&y.f&&l!=null&&near(l-d,0)&&l>0){const n=s.L.filter(o=>o.T.get(XL.col)==g.t).length;if(n==1||n==2)put(y.a,n==2?'YES':'NO',1)}});
+  // 最下面的總計：同一欄的 SUM
+  x=x.replace(/<((?:\w+:)?)c(\s[^>]*)><\1f>SUM\(([A-Z]+)(\d+):\3(\d+)\)<\/\1f><\1v>([^<]*)<\/\1v>/g,(m,p,at,c,a,b,v)=>{const k=xlCol(c+'1'),D=up.filter(u=>u[0]==k&&u[1]>=+a&&u[1]<=+b).reduce((z,u)=>z+u[2],0);return D&&!isNaN(Number(v))?`<${p}c${at}><${p}f>SUM(${c}${a}:${c}${b})</${p}f><${p}v>${rd(Number(v)+D)}</${p}v>`:m});
+  return x}
+async function xlSave(){const {G}=xlCalc(),F=xlFill(G),e=$('#xle');if(!F.length){e.className='warn';e.textContent='沒有可以填的格子。';return}
+  const s=XL.sheets[XL.si];let x=s.xml,bad=[];
+  F.forEach(([a,h])=>{const re=new RegExp('<((?:\\w+:)?)c((?=[^>]*\\sr="'+a+'")[^>]*?)(?:/>|>\\s*</\\1c>)');if(!re.test(x)){bad.push(a);return}x=x.replace(re,(m,p,at)=>`<${p}c${at.replace(/\s+t="[^"]*"/,'')}><${p}v>${xlN(h)}</${p}v></${p}c>`)});
+  x=xlCache(x,s,G);
+  // 打開時讓 Excel 重算合計
+  let w=XL.wbx;const p=(w.match(/<((?:\w+:)?)workbook[\s>]/)||[,''])[1],cp=new RegExp('<'+p+'calcPr\\b([^>]*?)(/?)>');
+  if(cp.test(w))w=w.replace(cp,(m,at,z)=>'<'+p+'calcPr'+at.replace(/\s+fullCalcOnLoad="[^"]*"/,'')+' fullCalcOnLoad="1"'+z+'>');
+  else{const k=['</'+p+'definedNames>','</'+p+'externalReferences>','</'+p+'sheets>'].find(t=>w.includes(t));if(k)w=w.replace(k,k+'<'+p+'calcPr fullCalcOnLoad="1"/>')}
+  const b=xlZipWrite(XL.Z,{[s.path]:x,'xl/workbook.xml':w}),nm=XL.name.replace(/(\.xls[xm])$/i,'_已填$1'),r=await saveFile(nm,b,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  if(r=='cancel')return;const o=$('#xle');if(o){o.className=bad.length?'warn':'';o.textContent='已填 '+(F.length-bad.length)+' 格'+(bad.length?'，'+bad.join('、')+' 沒有填進去，請自己補。':'。')+(r=='download'?'檔案在「下載項目」。':'')+'交出去前，用 Excel 打開看一次合計。'}}
+const PAGES={xl:xlPage,ct:ctPage,home:homeHTML,att:attHTML,cal:calPage,list:listHTML,bk:bkHTML};
 function render(){const m=cur(),o=document.querySelector('.sl'),k=o&&o.dataset.sl,y=o?o.scrollTop:0,f=PAGES[view.p];
   const b=f?f():view.p=='r'&&m?reportHTML(m):memberHTML();
   $('#app').innerHTML=sideHTML()+`<main class="main">${b}</main><nav class="nav" aria-label="主選單">${navBtns(24)}</nav>`;
@@ -1312,7 +1564,7 @@ function drOn(d,i,x){const r=dget(d,i,x);if(!r)return false;const f=dflt(x),n=v=
 (function(){
   const ind=document.createElement('div');ind.id='ptr';ind.textContent='↓ 下拉重新整理';document.body.appendChild(ind);
   const T=90;let y0=null,pull=0;
-  const busy=()=>document.querySelector('#modal .mb,#sheet .mb,#imod .mb,#pad .pdk');
+  const busy=()=>view.p=='xl'||document.querySelector('#modal .mb,#sheet .mb,#imod .mb,#pad .pdk');
   const reset=()=>{ind.style.transition='';ind.style.transform='translate(-50%,-70px)';ind.style.opacity=0;y0=null;pull=0};
   addEventListener('touchstart',e=>{y0=(scrollY<=0&&e.touches.length==1&&!busy())?e.touches[0].clientY:null;pull=0},{passive:true});
   addEventListener('touchmove',e=>{if(y0==null)return;if(scrollY>0||busy()){reset();return}
