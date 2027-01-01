@@ -297,6 +297,81 @@ async function tsShare(){clearTimeout(tsT);tsDraw();const b=atob(tsR.cv.toDataUR
   try{const x=await saveFile('體驗整理_'+d+'.jpg',u,'image/jpeg');tsSt(x=='download'?'圖片已下載。':x=='shared'?'圖片分享好了，接著傳訊息。':'')}catch(e){tsSt('圖片沒有分享成功，可以長按上面的圖片儲存。',1)}}
 async function tsMsg(){const t=V('tsm');if(navigator.share){try{await navigator.share({text:t});return}catch(e){if(e&&e.name=='AbortError')return}}tsSt(await copyText(t)?'訊息已複製，可以到 LINE 貼上。':'複製失敗，請長按文字手動選取。',0)}
 
+/* ===== 每月回顧卡：從訓練紀錄算出來，畫成一張圖。只存教練改過的選項（m.rcp[月份]），不動原本的紀錄 ===== */
+const MRC=[['森林綠','#0e5a43','#0a4433','#ffc933','#a9d8c4','#f6f4ee','#12211c'],['珊瑚紅','#c23b2a','#9c2b1d','#ffe08a','#ffd0c2','#fff6ee','#351410'],['夜空藍','#1d3f8f','#142d6b','#8ff0d0','#bfd0ff','#f1f4fc','#101c3d']];
+const MRA={shf:'手臂往上舉',ser:'肩膀往外轉',sir:'肩膀往內轉',hf:'大腿往上抬',he:'大腿往後伸',hir:'大腿往內轉',slr:'直腿抬高',adf:'腳踝往上勾',adw:'腳踝往前彎',tr:'上背轉動'};
+const MRH=[['kg','總共舉了多少'],['up','進步最多的項目'],['day','上了幾堂課']];
+const mrR=x=>Math.round(x*100)/100,mrMs=m=>[...new Set(m.logs.map(l=>String(l.d).slice(0,7)))].filter(k=>/^\d{4}-\d\d$/.test(k)&&k<=today().slice(0,7)).sort().reverse().slice(0,12);
+/* 單位：課表寫「秒」「分」，或本來就是算時間的動作 */
+function mrU(m){const o={};Object.values(m.plan||{}).forEach(a=>Array.isArray(a)&&a.forEach(x=>{if(x.lid)o[x.lid]=/秒/.test(x.reps)?'秒':/分/.test(x.reps)?'分鐘':''}));return l=>(l.id&&o[l.id])||(/平板|棒式|側橋|農夫走路|撐體|靠牆坐|懸吊/.test(l.ex)?'秒':'下')}
+function mrStat(m,ym){const U=mrU(m),inM=d=>String(d).slice(0,7)==ym,L=m.logs.filter(l=>inM(l.d)),days=[...new Set(L.map(l=>l.d))].sort();
+  let kg=0;L.forEach(l=>{if(l.kg>0&&l.reps>0&&U(l)=='下')kg+=l.kg*l.reps*(l.sets>0?l.sets:1)*(l.side?2:1)});
+  const g={},ups=[],pr=[],cnt={};m.logs.forEach(l=>{if(String(l.d).slice(0,7)<=ym)((g[l.ex]=g[l.ex]||{})[l.d]=g[l.ex][l.d]||[]).push(l)});
+  Object.entries(g).forEach(([ex,D])=>{const ds=Object.keys(D).sort(),md0=ds.filter(inM);if(!md0.length)return;cnt[ex]=md0.length;if(ds.length<2)return;
+    const wt=md0.some(d=>D[d].some(l=>l.kg>0)),u=wt?'公斤':U(D[md0[0]][0]);
+    // 每天最好的一組：有重量比重量，沒重量比次數或秒數
+    const P=ds.map(d=>{const a=D[d].filter(l=>wt?l.kg>0:!(l.kg>0)&&l.reps>0&&U(l)==u);if(!a.length)return null;const b=a.reduce((p,l)=>wt?(l.kg>p.kg||(l.kg==p.kg&&(l.reps||0)>(p.reps||0))?l:p):l.reps>p.reps?l:p);return {d,v:wt?b.kg:b.reps,s:wt&&b.reps?b.kg*(1+b.reps/30):null}}).filter(Boolean);
+    const M=P.filter(p=>inM(p.d)),B=P.filter(p=>!inM(p.d));if(!M.length)return;
+    const a=M.length>1?M[0]:B[B.length-1];
+    if(a){const z=M.filter(p=>p.d>a.d&&p.v>a.v&&(p.s==null||a.s==null||p.s>=a.s)).sort((x,y)=>y.v-x.v||(x.d<y.d?-1:1))[0];if(z)ups.push({k:'e:'+ex,n:ex,a:a.v,z:z.v,da:a.d,dz:z.d,u,r:(z.v/a.v-1)*(wt?1:.5)})}
+    let top=null,hit=null;P.forEach(p=>{if(top!=null&&p.v>top&&inM(p.d))hit=p;if(top==null||p.v>top)top=p.v});if(hit)pr.push({t:ex+' '+mrR(hit.v)+' '+u,d:hit.d})});
+  const an={};(m.tests||[]).forEach(t=>Object.entries(t.rom||{}).forEach(([c,v])=>(an[c]=an[c]||{})[t.d]=+v));(m.quick||[]).forEach(q=>Object.entries(q.a||{}).forEach(([c,v])=>(an[c]=an[c]||{})[q.d]=+v));
+  Object.entries(an).forEach(([c,o])=>{const k=c.slice(0,-1),ds=Object.keys(o).filter(d=>d.slice(0,7)<=ym&&o[d]>0).sort(),z=ds[ds.length-1];if(!MRA[k]||ds.length<2||!inM(z))return;const M=ds.filter(inM),a=M.length>1?M[0]:ds[ds.length-2];if(o[z]>o[a])ups.push({k:'a:'+c,n:(c.endsWith('L')?'左邊':'右邊')+MRA[k],a:o[a],z:o[z],da:a,dz:z,u:'度',r:o[z]/o[a]-1})});
+  ups.sort((x,y)=>y.r-x.r);pr.sort((x,y)=>x.d<y.d?1:-1);
+  return {ym,kg:Math.round(kg),days,ups:ups.slice(0,8),pr:pr.map(x=>x.t),most:Object.entries(cnt).sort((x,y)=>y[1]-x[1]).slice(0,3)}}
+const mrEq=kg=>{const [n,w,k]=kg>=40000?['輛公車',12000,'bus']:kg>=12000?['頭大象',4000,'ele']:['輛汽車',1500,'car'],q=Math.round(kg/w*10)/10;return {q,k,t:'差不多是 '+q+' '+n}};
+function mrAuto(s){const u=s.ups[0];return {hero:s.kg>=1500?'kg':u?'up':'day',up:u?u.k:'',col:0,msg:u?u.n+'進步很多，看得出來你很認真。下個月繼續！':'這個月來了 '+s.days.length+' 堂，每一堂都算數。下個月繼續！'}}
+let mr=null,mrT=0;
+function mrLoad(m,ym){const s=mrStat(m,ym),auto=mrAuto(s),o={...auto,...((m.rcp||{})[ym]||{})};if(!MRC[o.col])o.col=0;if(o.up&&!s.ups.some(x=>x.k==o.up))o.up=auto.up;if((o.hero=='up'&&!o.up)||(o.hero=='kg'&&!s.kg)||!MRH.some(h=>h[0]==o.hero))o.hero=auto.hero;mr={id:m.id,s,auto,o}}
+function mrOpen(){const m=cur(),L=mrMs(m);if(!L.length)return;const now=today().slice(0,7);mrLoad(m,L[0]==now&&L[1]&&today().slice(8)<'20'?L[1]:L[0]);mrShow()}
+function mrShow(){const m=members.find(x=>x.id==mr.id),{s,o}=mr,op=(v,t,c)=>`<option value="${esc(v)}"${v==c?' selected':''}>${esc(t)}</option>`;
+  mod(`<div class="mb" onclick="mrClose()"><div class="mc" role="dialog" aria-label="每月回顧卡" style="max-width:560px;width:100%;box-sizing:border-box;max-height:90vh;overflow:auto;overflow-x:hidden" onclick="event.stopPropagation()"><div class="split" style="align-items:center"><h2 style="margin:0">每月回顧卡</h2><button style="flex:none;width:auto" onclick="mrClose()">完成</button></div><div class="mut">數字從訓練紀錄自動算好了，看一下再傳。圖片不會放姓名。</div>
+  <label class="f" style="margin-top:12px">月份<select id="mrm" onchange="mrMon(this.value)">${mrMs(m).map(k=>op(k,k.slice(0,4)+' 年 '+Number(k.slice(5))+' 月',s.ym)).join('')}</select></label>
+  <img id="mrimg" alt="每月回顧卡預覽" style="width:100%;box-sizing:border-box;display:block;border-radius:16px;margin-top:12px"><button class="pri" style="width:100%;margin-top:12px;min-height:54px;border-radius:27px" onclick="mrShare()">分享圖片，選 LINE</button><div id="mrst" class="up" role="status" style="margin-top:8px"></div>
+  <label class="f" style="margin-top:12px">教練的話，最多兩行<textarea id="mrmsg" rows="3" maxlength="60" oninput="mrSet('msg',this.value)">${esc(o.msg)}</textarea></label>
+  <label class="f" style="margin-top:12px">最上面放什麼<select id="mrhero" onchange="mrSet('hero',this.value)">${MRH.filter(([k])=>k=='kg'?s.kg:k=='up'?s.ups.length:1).map(([k,t])=>op(k,t,o.hero)).join('')}</select></label>
+  ${s.ups.length?`<label class="f" style="margin-top:12px">進步的項目<select id="mrup" onchange="mrSet('up',this.value)">${s.ups.map(x=>op(x.k,x.n+'，'+mrR(x.a)+' 到 '+mrR(x.z)+' '+x.u,o.up)).join('')}</select></label>`:'<div class="mut" style="margin-top:12px">這個月還沒有前後可以比的進步項目，卡片上不會寫。</div>'}
+  <div class="f mut" style="margin-top:12px">配色</div><div class="row" id="mrcol">${MRC.map((c,i)=>`<button aria-pressed="${i==o.col}" style="background:${c[1]};color:#fff;outline:${i==o.col?'3px solid var(--sr)':'0'};outline-offset:2px" onclick="mrCol(${i})">${c[0]}</button>`).join('')}</div>
+  <details class="say"><summary>總重量怎麼算</summary><p>公斤 × 次數 × 組數，寫「每邊」的算兩邊。平板支撐、農夫走路這類算時間的動作不算。啞鈴照你記的公斤數算。大象一頭約 4 噸、汽車約 1.5 噸、公車約 12 噸。</p></details></div></div>`);mrDraw()}
+function mrSet(k,v){mr.o[k]=v;if(k=='up'&&$('#mrmsg').value==mr.auto.msg){const u=mr.s.ups.find(x=>x.k==v);mr.o.msg=mr.auto.msg=u.n+'進步很多，看得出來你很認真。下個月繼續！';$('#mrmsg').value=mr.o.msg}clearTimeout(mrT);mrT=setTimeout(mrDraw,k=='msg'?250:0)}
+function mrCol(i){mr.o.col=i;[...$('#mrcol').children].forEach((b,j)=>{b.setAttribute('aria-pressed',i==j);b.style.outline=i==j?'3px solid var(--sr)':'0'});mrDraw()}
+function mrMon(k){mrSave();mrLoad(members.find(x=>x.id==mr.id),k);mrShow()}
+function mrSave(){if(!mr)return;const {id,s,auto,o}=mr,m=members.find(x=>x.id==id);if(!m)return;const x={};['hero','up','col','msg'].forEach(k=>{if(o[k]!==auto[k])x[k]=o[k]});if(JSON.stringify((m.rcp||{})[s.ym]||{})==JSON.stringify(x))return;
+  edit(id,m=>{m.rcp=m.rcp||{};if(Object.keys(x).length)m.rcp[s.ym]=x;else delete m.rcp[s.ym];if(!Object.keys(m.rcp).length)delete m.rcp})}
+function mrClose(){clearTimeout(mrT);mrSave();mr=null;closeImp()}
+function mrDraw(){if(!mr||!$('#mrimg'))return;mr.cv=mrCanvas(mr.s,mr.o);$('#mrimg').src=mr.cv.toDataURL('image/jpeg',.92)}
+async function mrShare(){clearTimeout(mrT);mrDraw();const s=mr.s,b=atob(mr.cv.toDataURL('image/jpeg',.93).split(',')[1]),u=Uint8Array.from(b,c=>c.charCodeAt(0)),st=(t,bad)=>{const e=$('#mrst');if(e){e.className=bad?'warn':'up';e.textContent=t}};mrSave();
+  try{const x=await saveFile('訓練回顧_'+s.ym+'.jpg',u,'image/jpeg');st(x=='download'?'圖片已下載。':x=='shared'?'圖片分享好了。':'')}catch(e){st('圖片沒有分享成功，可以長按上面的圖片儲存。',1)}}
+/* 插圖：200×150 一格，腳踩在 y=150 */
+const MRI={
+ ele(p,c){p('M52 100h24v50H52zM112 100h24v50h-24z','#8795a1');p('M22 84C18 36 58 20 92 22C112 14 150 14 162 40C172 62 166 82 172 104C175 116 186 114 185 103L195 103C198 130 164 134 158 108C155 94 150 86 142 84L134 104V150H108V112H62V150H34V108C26 102 23 94 22 84Z','#b9c4cd');p('M23 70C10 78 10 92 13 106L19 106C18 94 20 86 27 82Z','#8795a1');p('M96 34C124 22 134 46 128 68C122 88 102 88 94 72C88 58 88 42 96 34Z','#97a5b0');p('M146 82C150 94 162 98 172 90C164 90 158 84 156 78Z','#fff');c(147,50,4,'#1d2622')},
+ car(p,c){p('M8 108C8 92 20 88 40 84L62 54Q66 48 76 48H122Q131 48 138 55L162 82C184 86 194 92 194 108V126Q194 132 188 132H14Q8 132 8 126Z','#f2f5f6');p('M56 82L72 58H96V82ZM104 58H122Q127 58 131 62L148 82H104Z','#56707f');p('M8 110H194V126Q194 132 188 132H14Q8 132 8 126Z','#cdd6da');[50,152].forEach(x=>{c(x,130,20,'#1d2622');c(x,130,9,'#b9c4cd')})},
+ bus(p,c){p('M6 40Q6 28 18 28H182Q194 28 194 40V126Q194 134 186 134H14Q6 134 6 126Z','#f2f5f6');p('M6 98H194V126Q194 134 186 134H14Q6 134 6 126Z','#cdd6da');p('M16 44H46V80H16ZM54 44H84V80H54ZM92 44H122V80H92ZM130 44H150V126H130ZM158 44H194V84H158Z','#56707f');[46,172].forEach(x=>{c(x,132,18,'#1d2622');c(x,132,8,'#b9c4cd')})},
+ kb(p,c){p('M62 74C50 40 62 18 100 18C138 18 150 40 138 74L118 74C126 50 122 38 100 38C78 38 74 50 82 74Z','#b9c4cd');c(100,100,48,'#8795a1');p('M70 138H130V150H70Z','#8795a1');c(88,90,20,'#a7b4be')}};
+function mrCanvas(s,o){const [,B,G,A,S,P,I]=MRC[o.col],F='-apple-system,"PingFang TC","Noto Sans TC","Noto Sans CJK TC","Microsoft JhengHei",sans-serif',u=s.ups.find(x=>x.k==o.up),hero=o.hero,eq=mrEq(s.kg),sec=hero=='up'?s.kg>0:!!u,H=1744-(sec?0:240);
+  const cv=document.createElement('canvas');cv.width=1080;cv.height=H;const x=cv.getContext('2d');
+  const T=(t,X,Y,z,f,w=800,al='left',mw)=>{x.font=w+' '+z+'px '+F;while(mw&&z>20&&x.measureText(t).width>mw)x.font=w+' '+(z-=2)+'px '+F;x.fillStyle=f;x.textAlign=al;x.fillText(t,X,Y);return x.measureText(t).width};
+  const R=(X,Y,W,h,r,f)=>{r=Math.min(r,W/2,h/2);x.fillStyle=f;x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+W,Y,X+W,Y+h,r);x.arcTo(X+W,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+W,Y,r);x.fill()};
+  const ln=Y=>{x.globalAlpha=.15;x.fillStyle=I;x.fillRect(92,Y,896,3);x.globalAlpha=1};
+  const pa=(d,f)=>{x.fillStyle=f;x.fill(new Path2D(d))},ci=(X,Y,r,f)=>{x.fillStyle=f;x.beginPath();x.arc(X,Y,r,0,7);x.fill()};
+  const row=(k,q)=>{const n=Math.max(1,Math.ceil(q-1e-9)),sc=Math.min((936/Math.max(n,4)-6)/200,1.1),st=(1080-n*200*sc-(n-1)*6)/2;for(let i=0;i<n;i++){const f=Math.min(1,q-i);[1,0].forEach(gh=>{if(gh&&f>=1)return;x.save();x.translate(st+i*(200*sc+6),772-150*sc);x.scale(sc,sc);x.beginPath();x.rect(gh?200*f:-5,-20,gh?210:200*f+(f<1?0:10),200);x.clip();x.globalAlpha=gh?.22:1;MRI[k](pa,ci);x.restore()})}};
+  const big=(t,un)=>{const z=t.length>7?170:210,w=T(t,64,424,z,A);T(un,64+w+22,424,60,A)};
+  x.fillStyle=B;x.fillRect(0,0,1080,H);T(Number(s.ym.slice(5))+' 月訓練回顧',72,118,40,S,700);T(s.ym.slice(0,4),1008,118,40,S,700,'right');x.fillStyle=G;x.fillRect(0,742,1080,160);
+  if(hero=='kg'){T('這個月，你總共舉起了',72,222,54,'#fff');big(s.kg.toLocaleString('en-US'),'公斤');T(eq.t,72,548,54,'#fff');row(eq.k,eq.q)}
+  else if(hero=='up'){T('這個月，你進步最多的是',72,222,54,'#fff');big('+'+mrR(u.z-u.a),u.u);T(u.n+'，'+mrR(u.a)+' 到 '+mrR(u.z)+' '+u.u,72,548,54,'#fff',800,'left',936);for(let i=0;i<5;i++){const h=34+i*30;R(150+i*160,772-h,140,h,10,i==4?A:S)}}
+  else{T('這個月，你來了',72,222,54,'#fff');big(String(s.days.length),'堂課');T('每一堂都算數',72,548,54,'#fff');row('kb',s.days.length)}
+  R(40,830,1000,H-890,44,P);let y=830;
+  if(sec&&hero=='up'){T('總共舉起',92,y+76,34,B,700);T(s.kg.toLocaleString('en-US')+' 公斤',92,y+160,76,I);T(eq.t,92,y+240,40,I,700);y+=316}
+  else if(sec){T('進步最多',92,y+76,34,B,700);const w=T('+'+mrR(u.z-u.a)+' '+u.u,988,y+140,60,B,800,'right');T(u.n,92,y+140,52,I,800,'left',860-w);[[u.da,u.a,.35],[u.dz,u.z,1]].forEach(([d,v,q],i)=>{const Y=y+172+i*62;T(md(d),92,Y+36,32,I,700);x.globalAlpha=q;R(200,Y,600*v/u.z,48,12,B);x.globalAlpha=1;T(mrR(v)+' '+u.u,220+600*v/u.z,Y+36,34,I,700)});y+=316}
+  else y+=76-0;
+  if(sec)ln(y);const c=y+66;T(hero=='day'?'上課的日子':'上了 '+s.days.length+' 堂課',92,c,42,I);
+  '一二三四五六日'.split('').forEach((t,i)=>T(t,118+i*66,c+52,26,I,500,'center'));
+  const [Yr,Mo]=s.ym.split('-').map(Number),off=(new Date(Yr,Mo-1,1).getDay()+6)%7,nd=new Date(Yr,Mo,0).getDate(),rh=off+nd>35?42:50;
+  for(let D=1;D<=nd;D++){const p=D-1+off,X=118+p%7*66,Y=c+90+(p/7|0)*rh,on=s.days.includes(s.ym+'-'+String(D).padStart(2,'0'));if(on)ci(X,Y,rh/2-2,B);T(String(D),X,Y+9,26,on?'#fff':I,on?800:500,'center')}
+  const pr=s.pr.length,L=pr?s.pr.slice(0,3):s.most.map(([e,n])=>e+' '+n+' 次');T(pr?pr+' 項新紀錄':'最常練的',620,c,42,I);L.forEach((t,i)=>{const Y=c+32+i*92;R(620,Y,368,76,20,A);T(t,804,Y+50,34,'#12211c',700,'center',336)});
+  ln(y+392);x.font='700 34px '+F;const W=[];String(o.msg||'').split('\n').forEach(q=>{let l='';(q.match(/[A-Za-z0-9.]+|[\s\S]/gu)||[]).forEach(ch=>{if(l&&x.measureText(l+ch).width>896&&!/^[，。、；：！？」）]$/.test(ch)){W.push(l);l=ch}else l+=ch});if(l)W.push(l)});
+  W.slice(0,2).forEach((t,i)=>T(t,92,(W.length>1?y+450:y+476)+i*50,34,I,700));return cv}
+
 function quickCard(m){const L=(m.quick||[]).slice().reverse();if(!L.length)return '';const n=view.qall?L.length:3;
   return `<div class="card"><h2>快速檢測</h2>${L.slice(0,n).map(r=>`<div style="padding:10px 0;border-top:1px solid var(--bd)"><div class="split" style="align-items:center"><b>${esc(r.d)}</b><button class="txt warn" onclick="qDel(${Number(r.ts)})">刪除</button></div>${QK.map(([k,t])=>['L','R'].some(x=>r.a[k+x]!=null)?`<div>${t}　${['L','R'].map(x=>r.a[k+x]==null?'':`${x=='L'?'左':'右'} <b style="color:${ROMC[qSt(k+x,r.a[k+x],m)]}">${Number(r.a[k+x])}°</b>`).filter(Boolean).join('　')}</div>`:'').join('')}${r.b!=null?`<div class="mut">${qN(r.pick)}矯正後 ${Number(r.a[r.pick])}° → <b>${Number(r.b)}°</b></div>`:''}${r.c!=null?`<div class="mut">${qN(r.pick)}帶完動作 ${Number(r.a[r.pick])}° → <b>${Number(r.c)}°</b></div>`:''}${Array.isArray(r.mv)&&r.mv.length?`<div class="mut">安排的動作：${esc(r.mv.join('、'))}</div>`:''}${r.d==today()&&r.pick&&r.a[r.pick]!=null?`<button style="width:100%;margin-top:8px" onclick="qAgain('${m.id}',${Number(r.ts)})">${r.c==null?'帶完再量一次':'重新量'}</button>`:''}${isTrial(m,r)?`<button class="pri" style="width:100%;margin-top:8px" onclick="tsOpen(${Number(r.ts)})">體驗整理，做成圖片給他</button>`:''}</div>`).join('')}${L.length>3?`<button style="width:100%;margin-top:8px" onclick="view.qall=!view.qall;render()">${view.qall?'只顯示最近 3 筆':'顯示全部 '+L.length+' 筆'}</button>`:''}</div>`}
 const qLast=m=>(m.quick||[])[(m.quick||[]).length-1];
@@ -1261,7 +1336,7 @@ function progHTML(m){const ds=new Set(m.logs.map(l=>l.d)),n30=[...ds].filter(d=>
   return `<div class="g2"><div><div class="card"><h2 style="margin:0">目標</h2>${m.goals.length?m.goals.map(goalCard).join(''):'<div class="mut" style="padding:8px 0">還沒有目標。</div>'}<details ${m.goals.length?'':'open'}><summary>新增目標</summary><div class="row"><label class="f">項目<input id="gn" placeholder="體脂率"></label><label class="f">單位<input id="gu" placeholder="%"></label></div><div class="row"><label class="f">起點<input id="gs" type="number" step="any" inputmode="decimal"></label><label class="f">目標<input id="gt" type="number" step="any" inputmode="decimal"></label></div><label class="f">期限，可以不填<input id="gd" type="date"></label><div id="gerr" class="warn"></div><button class="pri" style="margin-top:12px" onclick="addGoal()">新增</button></details></div>`+
    `<div class="card"><h2>記錄身體數據</h2><div class="row"><label class="f">體重 公斤<input id="bw" type="number" step="any" inputmode="decimal"></label><label class="f">體脂 %<input id="bf" type="number" step="any" inputmode="decimal"></label></div><label class="f">日期<input id="bd" type="date" value="${today()}"></label><div id="berr" class="warn"></div><button class="pri" style="margin-top:12px" onclick="addBody()">儲存</button></div>`+
    `<div class="card"><h2>體重，公斤</h2>${chart(w)}<h2 style="margin-top:16px">體脂率，%</h2>${chart(f)}</div>${bodyList(m)}</div>`+
-   `<div><div id="perf">${perfHTML(m)}</div><div class="card lst"><button class="li" onclick="tab(6)"><span><b>上課紀錄和出席</b><span class="mut">最近 30 天 ${n30} 堂</span></span><span class="g">共 ${ds.size} 堂</span></button><button class="li" onclick="tab(2)"><span><b>身體能力雷達圖</b><span class="mut">在評估頁</span></span>${ic('next',20,'color:var(--mut)')}</button></div><button class="pri" style="min-height:56px;border-radius:28px" onclick="go('r','${m.id}')">做成果給會員看，PDF 或圖片</button></div></div>`}
+   `<div><div id="perf">${perfHTML(m)}</div><div class="card lst"><button class="li" onclick="tab(6)"><span><b>上課紀錄和出席</b><span class="mut">最近 30 天 ${n30} 堂</span></span><span class="g">共 ${ds.size} 堂</span></button><button class="li" onclick="tab(2)"><span><b>身體能力雷達圖</b><span class="mut">在評估頁</span></span>${ic('next',20,'color:var(--mut)')}</button></div><button class="pri" style="min-height:56px;border-radius:28px" onclick="go('r','${m.id}')">做成果給會員看，PDF 或圖片</button>${mrMs(m).length?`<button class="msg" style="width:100%;margin-top:10px;min-height:56px;border-radius:28px" onclick="mrOpen()">每月回顧卡，傳圖片給會員</button>`:''}</div></div>`}
 function addGoal(){const s=num(V('gs')),t=num(V('gt')),n=V('gn').trim();if(!n||s==null||t==null){$('#gerr').textContent='項目、起點、目標都要填';return}
   const v={id:Date.now().toString(36),name:n,unit:V('gu').trim(),start:s,cur:s,target:t,due:V('gd')};edit(view.id,m=>m.goals.push(v))}
 function addBody(){const w=num(V('bw')),f=num(V('bf')),d=V('bd')||today();if(w==null&&f==null){$('#berr').textContent='體重和體脂至少填一項';return}
