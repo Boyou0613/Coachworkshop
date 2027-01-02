@@ -966,7 +966,9 @@ function mEdit(){const m=cur();if(!m)return;mArm=false;
   mod(`<div class="mb" onclick="mOut()"><div class="mc" role="dialog" aria-label="編輯會員資料" style="max-width:480px;box-sizing:border-box" onclick="event.stopPropagation()" oninput="mArm=false"><h2>編輯會員資料</h2><label class="mut" for="emn">姓名或代號</label><input id="emn" value="${esc(m.name)}" autocomplete="off"><div class="mut">和手機行事曆的名字一樣，才會自動連結。</div><label class="mut" for="emi" style="display:block;margin-top:10px">傷痛史／注意事項</label><textarea id="emi" rows="4" placeholder="例如：右膝半月板 2023 開刀，深蹲不超過 90 度">${esc(m.injury||'')}</textarea><label class="mut" for="emg" style="display:block;margin-top:10px">主要目標</label><input id="emg" value="${esc(m.goal||'')}" autocomplete="off"><div class="row"><select id="ems" aria-label="性別"><option value="">性別</option><option ${m.sex=='男'?'selected':''}>男</option><option ${m.sex=='女'?'selected':''}>女</option></select><input id="ema" type="number" inputmode="numeric" placeholder="年齡" aria-label="年齡" value="${esc(m.age||'')}"></div>${ctsOf(m.id).length?'':trBox('emt',trialNow(m),'行事曆標題有「體驗」會自動勾。登記合約後會自動取消。')}<div id="emr" class="warn"></div><div class="row"><button onclick="closeImp()">取消</button><button class="pri" onclick="mSave()">儲存</button></div><div style="border-top:1px solid var(--bd);margin-top:16px;padding-top:12px"><div class="row" style="margin-top:0"><button onclick="${m.hidden?`unhide('${m.id}')`:'mHide()'}">${m.hidden?'解除隱藏':'隱藏會員'}</button><button class="warn" onclick="delMember()">刪除會員</button></div><div class="mut">隱藏會保留資料，隨時可以解除；刪除就無法復原。</div></div></div></div>`);mOrig=mVals()}
 /* 不重畫整頁：評估表填到一半時改傷痛史，已填的內容才不會不見 */
 async function mSave(){const e=$('#emr'),name=V('emn').trim(),raw=V('ema').trim(),age=num(raw);if(!name){e.textContent='請輸入姓名或代號。';return}if(raw&&(age==null||age<1||age>120)){e.textContent='年齡請填 1 到 120。';return}
-  const m=clone(cur());Object.assign(m,{name,goal:V('emg').trim(),injury:V('emi').trim(),sex:V('ems'),age});const tb=$('#emt');if(tb&&tb.checked!=trialNow(cur()))m.trial=tb.checked?1:0;m.updatedAt=Date.now();
+  const m=clone(cur()),ol=apLines(m.injury),od=m.injD||{};Object.assign(m,{name,goal:V('emg').trim(),injury:V('emi').trim(),sex:V('ems'),age});
+  /* 記下每一行傷痛是哪天加的，之前做過沒事不能當作現在也能做 */
+  m.injD={};apLines(m.injury).forEach(x=>{if(od[x])m.injD[x]=od[x];else if(!ol.includes(x))m.injD[x]=today()});if(!Object.keys(m.injD).length)delete m.injD;const tb=$('#emt');if(tb&&tb.checked!=trialNow(cur()))m.trial=tb.checked?1:0;m.updatedAt=Date.now();
   noDraw=true;try{await store.save(m)}catch(x){e.textContent='儲存失敗，請再試一次。';return}finally{noDraw=false}
   closeImp();const h=$('#mhd');if(h)h.innerHTML=mHead(m);if(view.tab==2&&!view.as)render();else{const q=$('.side');if(q)q.outerHTML=sideHTML()}}
 let noDraw=false;
@@ -1261,10 +1263,96 @@ function calHTML(m){
    (ex.length?`<div class="mut" style="margin-top:10px">課表以外，已經記錄的動作</div>`+ex.map(l=>`<div class="li" style="min-height:48px"><span>${esc(l.ex)}</span><span class="g" style="color:var(--mut);font-weight:500">${esc(logTxt(l))}</span></div>`).join(''):'')+
    (view.pa?`<div class="card" style="margin:10px 0 0;background:var(--bg)"><label class="f">動作<input id="px" readonly onclick="pickEx('px')" oninput="pvDraw('px')" placeholder="點這裡選擇動作" style="cursor:pointer;font-weight:700"></label><div id="pv_px"></div><div class="n3" style="margin:10px 0"><label class="f">公斤<input id="pkg" type="number" step="any" inputmode="decimal"></label><label class="f">組數<input id="pse" type="number" inputmode="numeric" value="3"></label><label class="f">次數或秒數<input id="pre" placeholder="8 或 30秒"></label></div><label class="f">備註<input id="pno"></label><div id="perr" class="warn"></div><div class="row"><button onclick="view.pa=0;render()">取消</button><button class="pri" onclick="addPlan()">加入這天</button></div></div>`:`<button class="dash" onclick="view.pa=1;render();pickEx('px')">加動作</button>`)+`</div>`;
   const hb=hs.length?`<div class="am"><b>排課提醒</b>${hs.map(x=>`<div>${esc(x.replace(/^⚠\s*/,''))}</div>`).join('')}</div>`:'';
-  return `<div class="g2"><div>${wk}${mon}<div class="wide">${hb}</div></div><div>${day}${bRow(plan)}<div class="narrow">${hb}</div></div></div>`}
+  return `<div class="g2"><div>${wk}${mon}<div class="wide">${hb}</div></div><div>${day}${bRow(plan)}${apHTML(m,d)}<div class="narrow">${hb}</div></div></div>`}
 function addPlan(){const d=sd(),ex=V('px').trim();if(!ex){const e=$('#perr');if(e)e.textContent='請先選擇動作';return}const v={ex,kg:num(V('pkg')),sets:V('pse')||'3',reps:V('pre')||'8',note:V('pno').trim()};view.pa=0;view.msg='';edit(view.id,m=>{m.plan=m.plan||{};(m.plan[d]=m.plan[d]||[]).push(v)})}
-function genPlan(){const m=cur(),d=sd(),n=((m.plan||{})[d]||[]).length,go=()=>{const g=genDay(cur(),d);view.pe=null;view.msg=`前後大約每週 ${g.f} 堂，${g.D?'已避開前後 '+g.D+' 天內練過的動作':'頻率不高，主要動作可以重複'}。可以再手動調整。`;edit(view.id,x=>{x.plan=x.plan||{};x.plan[d]=g.out})};
-  if(n)ask(mdl(d)+'已經有 '+n+' 個動作，自動編排會蓋掉現在的課表。',go,'蓋過去');else go()}
+/* ===== 自動編排：照這位會員過去的排法，再避開不舒服的動作 =====
+   apLoad 是每個動作會直接用到的部位：s肩頸 u上背 b下背 h髖 t大腿 k膝 c小腿 a腳踝 e手肘 w手腕。回傳 null＝認不得這個動作 */
+const APR={s:['肩頸',/肩|頸|脖|斜方|旋轉肌|鎖骨/],u:['上背',/上背|中背|胸椎|膏肓|背闊/],b:['下背',/下背|腰|椎間盤|坐骨|薦|尾椎|脊椎|脊柱|骨刺|滑脫/],h:['髖',/髖|胯|鼠蹊|臀|梨狀/],t:['大腿',/大腿|股四|腿後|膕|內收肌/],k:['膝',/膝|髕|半月板|十字韌帶/],c:['小腿',/小腿|脛/],a:['腳踝',/踝|腳底|足底|跟腱|阿基里斯|腳跟|扁平足|腳掌/],e:['手肘',/肘/],w:['手腕',/手腕|腕|手指|媽媽手|手掌/]};
+const APX={'箱式深蹲':'hkt','高腳杯深蹲':'hkta','前蹲舉':'hktaw','臀橋':'h','胸靠划船':'eu','垂直拉':'seuw','水平拉':'beuw','死蟲':'','鳥狗式':'kw','側橋':'s','農夫走路':'bwa','反向捲腹':'b','平板支撐':'sb',
+ '髖關節活動度（髖屈曲）':'h','髖屈肌伸展（弓箭步伸展）':'hk','90/90 髖內旋活動度':'hk','腿後側動態伸展':'tb','踝背屈活動度（推牆）':'a','胸椎伸展＋肩屈曲滑牆':'s','肩外旋活動度（毛巾／彈力帶）':'s','睡姿肩內旋伸展':'s','胸椎旋轉（開書式）':'','下巴後收（頸深屈肌）':'s','彈力帶面拉＋外旋':'s','死蟲（骨盆後傾控制）':'','彈力帶側走（臀中肌）':'h','短足練習（足弓）':'a','彈力帶深蹲（臀中肌啟動）':'hkt'};
+const APK=[[/伸展|放鬆|滾筒|活動度|按摩/,'fix',''],[/跳|衝刺|跑|登山|波比|burpee/i,'','hktca'],[/腿推|leg ?press/i,'squat','hkt'],[/腿伸|腿屈伸/,'','k'],[/腿後勾|腿彎舉|勾腿|俯臥腿/,'','tk'],[/臀推|髖推|臀橋|hip ?thrust/i,'hinge','h'],[/外展|側走|蚌殼/,'','h'],[/單腳.*硬舉|單腿.*硬舉/,'uni','bhta'],[/硬舉|早安|擺盪|壺鈴甩|rdl/i,'hinge','bhtw'],
+ [/分腿|弓箭|弓步|登階|保加利亞|單腳蹲|單腿蹲|後腳抬高|跨步|手槍/,'uni','hkta'],[/蹲|squat/i,'squat','bhkta'],[/提踵|小腿/,'','ca'],[/三頭|二頭|彎舉|下壓|curl/i,'','ew'],[/面拉|側平舉|前平舉|後三角|反向飛鳥|肩外旋|聳肩/,'','s'],[/下拉|引體|pull ?up|pull ?down/i,'vpull','seuw'],[/划船|row/i,'hpull','beuw'],
+ [/臥推|胸推|推胸|夾胸|飛鳥|伏地|雙槓|bench/i,'hpush','sew'],[/肩推|推舉|過頭|軍推|press/i,'vpush','sew'],[/平板|棒式|側棒|撐體/,'core','sb'],[/捲腹|俄羅斯|仰臥起坐|抬腿|健腹輪/,'core','b'],[/農夫|提行/,'core','bwa'],[/核心|抗旋|死蟲|呼吸/,'core','']];
+const apK=e=>APK.find(x=>x[0].test(e)),apPat=e=>PAT[e]||(apK(e)||[])[1]||'',apLoad=e=>{if(APX[e]!=null)return APX[e];const k=apK(e);return k?k[2]:null};
+const apReg=t=>{let r=Object.keys(APR).filter(k=>APR[k][1].test(t)).join('');if(/背/.test(t)&&!/[ub]/.test(r)&&!/手背|夾背|背肌/.test(t))r+='ub';return r},apNm=r=>[...r].map(k=>APR[k][0]).join('、');
+/* 2＝不舒服，先不排；1＝痠或緊，照排但提醒。「沒有不舒服」「不會痛」不算 */
+const APNO=/(不會|不再|沒有再|沒有|沒|無|不|未)(再|感到|覺得|有|什麼|明顯)*(疼痛|刺痛|痠痛|酸痛|痛|不舒服|不適|麻|痠|酸|緊|卡|怪怪)/g;
+const apSev=t=>{t=String(t||'').replace(/比較不痛|較不痛/g,'還會痛').replace(/(避免|以免|預防|怕)[^，。；、]{0,4}(受傷|痛)/g,'').replace(APNO,'');return /痠痛|酸痛/.test(t)&&!/刺痛|疼痛|不舒服|不適/.test(t.replace(/痠痛|酸痛/g,''))?1:/痛|不舒服|不太舒服|不適|發麻|麻木|會麻|手麻|腳麻|麻麻|拉傷|扭到|扭傷|受傷|夾擠|怪怪/.test(t)?2:/痠|酸|緊繃|偏緊|很緊|太緊|有點緊|卡卡|卡住|會卡/.test(t)||(/緊/.test(t)&&apReg(t)&&!/收緊|夾緊/.test(t))?1:0};
+const apLog=l=>{const so=String(l.sore||'').trim(),n=apSev(l.note),v=Math.max(so||l.pain?(l.pain==null?(/^[^痛]*(痠|酸|緊)[^痛]*$/.test(so)?1:2):l.pain>=3?2:l.pain>0?1:0):0,n);return v?{v,rg:apReg(so+(n?' '+l.note:'')),p:l.pain||0,t:so?so+(l.pain!=null?' '+l.pain+'/10':''):'「'+l.note+'」'}:null};
+/* 傷痛史一行一行看。「不能過頭推」＝不排；「深蹲不超過 90 度」＝可以排，提醒限制 */
+const apLines=t=>String(t||'').split(/[\n。；;]+/).map(x=>x.trim()).filter(x=>x&&!/^(無|沒有|没有|否|正常|健康)/.test(x));
+const APN=[[/深蹲|蹲/,e=>['squat','uni'].includes(apPat(e))&&/蹲/.test(e)],[/硬舉/,e=>/硬舉/.test(e)],[/臀推|臀橋/,e=>/臀推|臀橋/.test(e)],[/弓箭|分腿|單腳|單腿/,e=>apPat(e)=='uni'],[/過頭|舉過頭|手舉高/,e=>['vpush','vpull'].includes(apPat(e))],[/肩推|推舉/,e=>apPat(e)=='vpush'],[/臥推|胸推|伏地/,e=>apPat(e)=='hpush'],[/引體|下拉/,e=>apPat(e)=='vpull'],[/划船/,e=>apPat(e)=='hpull'],[/跳|跑/,e=>/跳|跑|衝刺|波比/.test(e)],[/負重|大重量/,()=>false]];
+function apInj(m){return apLines(m.injury).map(x=>{const o={x,rg:'',no:[],ok:[],d:(m.injD||{})[x]||'',heal:false};
+  x.split(/[，,、]/).forEach(c=>{const f=APN.filter(a=>a[0].test(c)).map(a=>a[1]);
+    if(f.length&&/不超過|以內|控制在|不低於/.test(c)){o.ok.push(...f);return}
+    if(f.length&&/不能|不可|不要|避免|禁|別做|不做|不宜/.test(c)){o.no.push(...f);o.rg+=apReg(c);return}
+    if(f.length&&/可以|可做|能做/.test(c)){o.ok.push(...f);return}
+    if(/沒問題|沒事|正常|不會痛|不痛/.test(c))return;o.rg+=apReg(c)});
+  if(/痊癒|已好|好了|康復/.test(x)&&!/還沒|尚未|未完全|未痊癒/.test(x))o.heal=true;o.unk=!o.rg&&!o.no.length&&!o.ok.length;return o})}
+/* 一個動作能不能排：{v:0 可以,1 可以但要留意,2 先不要排,w:原因} */
+function apCheck(m,date){
+  const I=apInj(m),L=m.logs.filter(l=>l.ex&&l.d<=date).map(l=>({d:l.d,ex:l.ex,b:apLog(l)})),B=L.filter(x=>x.b&&dd(date,x.d)<=28&&x.b.rg).map(x=>({d:x.d,ex:x.ex,...x.b})),
+   T=m.tests[m.tests.length-1],tOk=T&&T.d<=date&&dd(date,T.d)<=120,hit=(a,b)=>[...a].filter(k=>b.includes(k)).join('');
+  if(tOk&&T.note&&dd(date,T.d)<=28){const v=apSev(T.note),rg=apReg(T.note);if(v&&rg)B.push({d:T.d,ex:'',v,rg,p:5,t:'評估備註「'+T.note+'」'})}
+  const clean=(e,a,eq)=>{const D={};L.forEach(x=>{if(x.ex==e&&(eq?x.d>=a:x.d>a))D[x.d]=D[x.d]||!!x.b});return Object.values(D).filter(x=>!x).length};
+  /* 之後至少兩天練到同部位都沒事，就當作已經恢復 */
+  const done=b=>{const D={};L.forEach(x=>{if(x.d>b.d&&hit(apLoad(x.ex)||'',b.rg))D[x.d]=D[x.d]||!!(x.b&&hit(x.b.rg,b.rg))});return Object.values(D).filter(x=>!x).length>=2};
+  const act=B.filter(b=>!done(b)),memo={};
+  const f=e=>{const rg=apLoad(e),p=apPat(e),R=[];
+    const own=L.filter(x=>x.ex==e),ld=own.map(x=>x.d).sort().pop();
+    if(ld&&dd(date,ld)<=90){const b=own.filter(x=>x.d==ld&&x.b).map(x=>x.b).sort((a,c)=>c.v-a.v||c.p-a.p)[0];if(b)R.push([b.v,'上次（'+md(ld)+'）做這個動作：'+b.t])}
+    I.forEach(o=>{if(o.no.some(g=>g(e))){R.push([2,o.x]);return}if(o.ok.some(g=>g(e))){R.push([1,o.x]);return}if(o.unk)return;
+      if(rg==null){if(clean(e,o.d)<1)R.push([2,'有「'+o.x+'」，認不得這個動作會用到哪裡']);return}
+      const h=hit(rg,o.rg);if(!h)return;if(o.heal){R.push([1,o.x]);return}
+      const n=clean(e,o.d);R.push(n>=2?[1,o.x+'；'+(o.d?'之後':'之前')+'做過 '+n+' 天，沒有記錄不舒服']:[2,'會用到'+apNm(h)+'（'+o.x+'）'])});
+    act.forEach(b=>{if(b.ex==e)return;if(rg==null){if(b.v>1&&clean(e,b.d,1)<1)R.push([2,md(b.d)+' '+b.t+'，認不得這個動作會用到哪裡']);return}
+      const h=hit(rg,b.rg);if(!h)return;const s=md(b.d)+(b.ex?' 做'+b.ex+'時 ':' ')+b.t;
+      R.push(b.v<2?[1,s]:clean(e,b.d)?[1,s+'；之後做這個動作沒事']:b.p<5&&clean(e,b.d,1)?[1,s+'；當天做這個動作沒事']:[2,'會用到'+apNm(h)+'（'+s+'）'])});
+    if(tOk){const z=(k,n,y)=>{if(y&&[k,k+'L',k+'R'].some(q=>T.s&&T.s[q]===0))R.push([clean(e,T.d)?1:2,md(T.d)+' 評估'+n+'會痛'])};z('sq','過頭深蹲',p=='squat');z('hh','髖鉸鏈',/硬舉|早安|擺盪|rdl/i.test(e));z('lu','弓箭步',p=='uni');z('bal','單腳站立',/單腳|單腿|登階/.test(e))}
+    R.sort((a,b)=>b[0]-a[0]);return R.length?{v:R[0][0],w:R[0][1]}:{v:0,w:''}};
+  return {f:e=>memo[e]||(memo[e]=f(e)),unk:I.filter(o=>o.unk).map(o=>o.x),any:I.length>0||act.length>0}}
+/* 過去的每一堂：有紀錄就看紀錄（真的做了什麼），沒有才看預排 */
+function apHist(m,date){const D=new Set([...m.logs.map(l=>l.d),...Object.keys(m.plan||{})]),H=[],U=mrU(m);
+  [...D].filter(d=>d&&d<date&&dd(date,d)<=240).sort().forEach(d=>{const L=m.logs.filter(l=>l.d==d&&l.ex),P=(m.plan||{})[d]||[];let it;
+    if(L.length){const pos=l=>{const i=P.findIndex(x=>x.lid&&x.lid==l.id);return i<0?99:i};
+      it=L.map((l,i)=>[pos(l),i,l]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(([,,l])=>{const u=U(l);return {ex:l.ex,kg:l.kg==null?null:l.kg,sets:l.sets==null?'3':String(l.sets),reps:l.reps==null?'8':repT(l)+(u=='下'||!u?'':' '+u)}})}
+    else it=P.filter(x=>x.ex).map(x=>({ex:x.ex,kg:x.kg==null?null:x.kg,sets:x.sets,reps:x.reps}));
+    if(it.length)H.push({d,it,s:new Set(it.map(x=>x.ex)),p:new Set(it.map(x=>apPat(x.ex)).filter(Boolean))})});
+  const n=H.map(h=>h.s.size).sort((a,b)=>a-b),md0=n[Math.floor(n.length/2)]||0,G=H.filter(h=>h.s.size>=Math.max(2,md0/2));return G.slice(-16)}
+const apJ=(a,b)=>{if(!a.size&&!b.size)return 0;let n=0;a.forEach(x=>{if(b.has(x))n++});return n/(a.size+b.size-n)},apSim=(a,b)=>.5*apJ(a.s,b.s)+.5*apJ(a.p,b.p);
+/* 找規律：以前上完跟「上一堂」很像的課之後，下一堂排了什麼 */
+function apNext(H,date){const n=H.length,z=H[n-1],W=[],wd=d=>new Date(d+'T00:00').getDay();
+  for(let j=1;j<n;j++){let s=Math.pow(apSim(H[j-1],z),2);if(j>1&&n>2)s=s*(.6+.4*apSim(H[j-2],H[n-2]));W.push([H[j],(s+.02+(wd(H[j].d)==wd(date)?.05:0))*Math.pow(.93,n-1-j)])}
+  const sc=W.map(([h])=>[h,W.reduce((a,[g,w])=>a+w*Math.pow(apSim(h,g),2),0)]).sort((a,b)=>b[1]-a[1]||(a[0].d<b[0].d?1:-1)),o=[];
+  sc.forEach(([h])=>{if(!o.some(x=>apSim(x,h)>.85))o.push(h)});return o}
+const APEZ=['臀橋','胸靠划船','箱式深蹲','地雷管推舉','死蟲','鳥狗式'];
+const APALT={squat:['hinge','core'],uni:['hinge','squat','core'],hinge:['squat','uni','core'],vpush:['hpush','hpull','core'],hpush:['hpull','core'],vpull:['hpull','core'],hpull:['vpull','core'],core:['core']};
+function apMake(m,date,k){
+  const H=apHist(m,date),C=apCheck(m,date),U=mrU(m),use={},last={};H.forEach(h=>h.it.forEach(x=>{use[x.ex]=(use[x.ex]||0)+1}));
+  H.forEach(h=>{const t={};h.it.forEach(x=>{(t[x.ex]=t[x.ex]||[]).push(x)});Object.assign(last,t)});
+  let base,N=[],src='';if(H.length>=3){N=apNext(H,date);const t=N[(k||0)%N.length];src=t.d;const seen=new Set();base=t.it.filter(x=>!seen.has(x.ex)&&seen.add(x.ex)).map(x=>x.ex)}
+  else{const g=genDay(m,date).out;g.forEach(x=>{if(!last[x.ex])last[x.ex]=[{ex:x.ex,kg:x.kg==null?null:x.kg,sets:x.sets,reps:x.reps,note:x.note}]});base=g.map(x=>x.ex)}
+  const out=[],off=[],care=[],took=new Set(base.filter(e=>C.f(e).v<2)),put=(e,q)=>{const p=last[e]||[{ex:e,kg:null,sets:'3',reps:/死蟲|鳥狗/.test(e)?'每邊 8':/平板|側橋|農夫/.test(e)?'30 秒':q||'10'}];p.slice(0,4).forEach(x=>out.push({ex:e,kg:x.kg,sets:x.sets,reps:x.reps,note:x.note||''}));const c=C.f(e);if(c.v==1)care.push([e,c.w])};
+  base.forEach(e=>{const c=C.f(e);if(c.v<2){put(e);return}
+    const p=apPat(e),L=q=>[...new Set([...Object.keys(use).filter(x=>apPat(x)==q).sort((a,b)=>use[b]-use[a]),...(LIB[q]||[])])].filter(x=>!took.has(x)&&C.f(x).v<2).sort((a,b)=>C.f(a).v-C.f(b).v||(use[b]||0)-(use[a]||0)||APEZ.includes(b)-APEZ.includes(a))[0];
+    let r='';if(p&&p!='fix')for(const q of [p,...(APALT[p]||[])]){r=L(q);if(r)break}
+    if(r){took.add(r);put(r)}off.push({e,w:c.w,r,it:(last[e]||[]).slice(0,4)})});
+  const z=H[H.length-1],b=H.find(h=>h.d==src);
+  return {out,off,care,unk:C.unk,n:H.length,src,more:N.length,k:k||0,sw:!!(z&&b&&apSim(z,b)<.45),zl:z?z.d:'',pats:b?[...b.p].filter(p=>PNAME[p]).map(p=>PNAME[p]):[]}}
+const apSig=a=>(a||[]).map(sig).join('~');
+function genPlan(k){const m=cur(),d=sd(),old=(m.plan||{})[d]||[],keep=old.filter(x=>logOf(m,x)),free=old.length-keep.length,same=view.ap&&view.ap.id==m.id&&view.ap.d==d&&view.ap.sig==apSig(old);
+  const go=()=>{const m=cur(),g=apMake(m,d,k),kp=((m.plan||{})[d]||[]).filter(x=>logOf(m,x)),has=new Set(kp.map(x=>x.ex)),pl=kp.concat(g.out.filter(x=>!has.has(x.ex)));view.pe=null;view.pa=0;view.msg='';
+    view.ap=Object.assign(g,{id:m.id,d,sig:apSig(pl)});if(!pl.length)view.msg='以前排的動作現在都不適合，找不到可以替換的。請自己加動作。';edit(view.id,x=>{x.plan=x.plan||{};if(pl.length)x.plan[d]=pl;else delete x.plan[d]})};
+  if(free&&!same)ask(mdl(d)+'已經有 '+free+' 個還沒記錄的動作，自動編排會蓋掉。',go,'蓋過去');else go()}
+/* 教練判斷可以做，就照原本的加回來 */
+function apBack(i){const g=view.ap,o=g.off[i],d=g.d;if(!o||o.b)return;const pl=((cur().plan||{})[d]||[]).concat(o.it.length?o.it.map(x=>({ex:o.e,kg:x.kg,sets:x.sets,reps:x.reps,note:x.note||''})):[{ex:o.e,kg:null,sets:'3',reps:'10',note:''}]);o.b=1;g.sig='';edit(view.id,x=>{x.plan=x.plan||{};x.plan[d]=pl})}
+function apHTML(m,d){const g=view.ap;if(!g||g.id!=m.id||g.d!=d)return '';
+  const why=g.n<3?`這位會員的紀錄還不到 3 堂，看不出規律，先用一般的平均分配來排。`:`看了最近 ${g.n} 堂。${g.sw?`上次（${md(g.zl)}）排的是另一種內容，照你的輪替，這次排 ${md(g.src)} 那種內容`:`這次照 ${md(g.src)} 的排法`}${g.pats.length?'：'+esc(g.pats.join('、')):''}。重量和組數用每個動作上次的。`;
+  return `<div class="card" id="apc"><h2>為什麼這樣排</h2><div>${why}</div>`+
+   (g.unk.length?`<div class="al">看不出會影響哪些動作，請自己確認：${esc(g.unk.join('、'))}</div>`:'')+
+   (g.off.length?`<div class="lab">先不排</div>`+g.off.map((o,i)=>`<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--bd)"><div style="min-width:0;overflow-wrap:anywhere"><b>${esc(o.e)}</b>${o.r?'　換成 '+esc(o.r):''}<div class="mut">${esc(o.w)}</div></div><button class="txt" style="flex:none" ${o.b?'disabled':''} aria-label="加回 ${esc(o.e)}" onclick="apBack(${i})">${o.b?'已加回':'加回來'}</button></div>`).join(''):'')+
+   (g.care.length?`<div class="lab">有排，要留意</div>`+g.care.map(([e,w])=>`<div style="padding:10px 0;border-top:1px solid var(--bd);overflow-wrap:anywhere"><b>${esc(e)}</b><div class="mut">${esc(w)}</div></div>`).join(''):'')+
+   `<div class="mut" style="margin-top:10px">這是依紀錄推的，能不能做還是以當天的狀況和你的判斷為準。</div>${g.more>1?`<button style="width:100%;margin-top:12px" onclick="genPlan(${(g.k+1)%g.more})">換另一種排法</button>`:''}</div>`}
 /* 課表下面三個按鈕：可以自己排，也會在常用的有變時問一次 */
 const BD={auto:['自動編排',()=>genPlan()],move:['調課',()=>mvOpen()],copy:['複製',()=>cpOpen()],tpl:['存成範本',()=>tplOpen()],train:['到上課記錄',()=>toTrain()],ai:['請 AI 看課表',()=>toAI('p')]},BO=Object.keys(BD);
 let btc={o:BO.slice(),c:{},ym:'',ask:''};
